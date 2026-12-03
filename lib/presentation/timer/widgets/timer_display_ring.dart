@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:pomodoro_app/app/theme/segment_semantic_color.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/presentation/timer/timer_format.dart';
+import 'package:pomodoro_app/presentation/timer/timer_typography.dart';
 
 /// Large timer readout with optional circular progress for an active session.
 class TimerDisplayRing extends StatefulWidget {
@@ -92,11 +93,7 @@ class _TimerDisplayRingState extends State<TimerDisplayRing>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final heroStyle = theme.textTheme.displayMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-      color: scheme.onSurface,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+    final heroStyle = timerHeroTextStyle(context);
     final readout = Column(
       mainAxisSize: MainAxisSize.min,
       children: [

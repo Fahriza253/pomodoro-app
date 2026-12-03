@@ -1,6 +1,7 @@
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/domain/tag/config_snapshot.dart';
 import 'package:pomodoro_app/domain/timer/models/session_plan.dart';
+import 'package:pomodoro_app/domain/timer/models/timer_engine_transition.dart';
 import 'package:pomodoro_app/domain/timer/segment_completion_semantics.dart';
 import 'package:pomodoro_app/domain/timer/segment_planner.dart';
 import 'package:pomodoro_app/domain/timer/timer_engine.dart';
@@ -45,18 +46,13 @@ void main() {
     engine.dispose();
   });
 
-  SegmentCompletionSemantics semanticsAfter(void Function() transition) {
-    final before = engine.currentState;
-    transition();
-    final after = engine.currentState;
-    return deriveSegmentCompletionSemantics(
-      before: before,
-      after: after,
-      nowUtc: clock.nowUtc(),
-    );
+  SegmentCompletionSemantics? semanticsAfter(
+    TimerEngineTransition Function() transition,
+  ) {
+    return transition().completionSemantics;
   }
 
-  group('deriveSegmentCompletionSemantics', () {
+  group('TimerEngine completion semantics', () {
     test('tick focus complete only syncs counters on current Segment', () {
       final config = pomodoroConfig(focusSec: 30, sessionsBeforeLongBreak: 2);
       engine.startPomodoro(
@@ -70,7 +66,8 @@ void main() {
       clock.advanceSeconds(30);
       final semantics = semanticsAfter(() => engine.tick(clock.nowUtc()));
 
-      expect(semantics.completedSegments, isEmpty);
+      expect(semantics, isNotNull);
+      expect(semantics!.completedSegments, isEmpty);
       expect(semantics.skippedRests, isEmpty);
       expect(semantics.startedSegmentIndex, isNull);
       expect(semantics.counterSyncSegmentIndex, 0);
@@ -94,7 +91,7 @@ void main() {
         () => engine.advanceFromSegmentComplete(clock.nowUtc()),
       );
 
-      expect(semantics.completedSegments, hasLength(1));
+      expect(semantics!.completedSegments, hasLength(1));
       expect(semantics.completedSegments.single.segmentIndex, 0);
       expect(semantics.completedSegments.single.actualSec, 30);
       expect(semantics.startedSegmentIndex, 1);
@@ -122,7 +119,7 @@ void main() {
 
       final semantics = semanticsAfter(() => engine.skipBreak(clock.nowUtc()));
 
-      expect(semantics.completedSegments.single.segmentIndex, 0);
+      expect(semantics!.completedSegments.single.segmentIndex, 0);
       expect(semantics.skippedRests.single.segmentIndex, 1);
       expect(semantics.startedSegmentIndex, 2);
     });
@@ -136,7 +133,7 @@ void main() {
 
         final semantics = semanticsAfter(() => engine.skipBreak(clock.nowUtc()));
 
-        expect(semantics.completedSegments.single.segmentIndex, 0);
+        expect(semantics!.completedSegments.single.segmentIndex, 0);
         expect(semantics.skippedRests.single.segmentIndex, 1);
         expect(semantics.startedSegmentIndex, isNull);
         expect(semantics.sessionReachedTerminal, isTrue);
@@ -159,7 +156,7 @@ void main() {
 
       final semantics = semanticsAfter(() => engine.skipBreak(clock.nowUtc()));
 
-      expect(semantics.completedSegments.single.segmentIndex, 1);
+      expect(semantics!.completedSegments.single.segmentIndex, 1);
       expect(semantics.skippedRests, isEmpty);
       expect(semantics.sessionReachedTerminal, isTrue);
     });
@@ -182,7 +179,7 @@ void main() {
 
         final semantics = semanticsAfter(() => engine.tick(clock.nowUtc()));
 
-        expect(semantics.completedSegments.single.segmentIndex, 1);
+        expect(semantics!.completedSegments.single.segmentIndex, 1);
         expect(semantics.completedSegments.single.actualSec, 20);
         expect(semantics.sessionReachedTerminal, isTrue);
       },

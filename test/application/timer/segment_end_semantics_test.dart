@@ -1,4 +1,4 @@
-import 'package:pomodoro_app/application/timer/segment_boundary_description.dart';
+import 'boundary_test_support.dart';
 import 'package:pomodoro_app/application/timer/segment_end_semantics.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/domain/tag/config_snapshot.dart';
@@ -41,11 +41,7 @@ void main() {
     test('focus wait at segmentComplete matches boundary alert semantics', () {
       final before = pomodoroRunning(index: 0);
       final after = before.copyWith(phase: EnginePhase.segmentComplete);
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = testSegmentBoundary(before, after, started);
 
       final prompt = segmentEndSemanticsAtPrompt(after);
 
@@ -69,11 +65,7 @@ void main() {
         segments: const [focus, rest, focus2],
       );
       final after = before.copyWith(phase: EnginePhase.segmentComplete);
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = testSegmentBoundary(before, after, started);
 
       final prompt = segmentEndSemanticsAtPrompt(after);
       expect(boundary.segmentEndSemantics, prompt);
@@ -87,11 +79,7 @@ void main() {
         phase: EnginePhase.sessionComplete,
         pomodoroCyclesCompleted: 4,
       );
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = testSegmentBoundary(before, after, started);
 
       final prompt = segmentEndSemanticsAtPrompt(after);
 
@@ -117,11 +105,7 @@ void main() {
         currentSegmentIndex: 2,
         segmentStartedAtUtc: started.add(const Duration(seconds: 40)),
       );
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = testSegmentBoundary(before, after, started);
 
       final semantics = boundary.segmentEndSemantics;
       expect(semantics!.finishedType, SegmentType.shortRest);
@@ -133,11 +117,7 @@ void main() {
       final after = pomodoroRunning(index: 0).copyWith(
         segmentStartedAtUtc: started.add(const Duration(seconds: 40)),
       );
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = testSegmentBoundary(before, after, started);
 
       final semantics = boundary.segmentEndSemantics;
       expect(semantics, isNotNull);
@@ -150,11 +130,7 @@ void main() {
         phase: EnginePhase.segmentComplete,
       );
       final after = pomodoroRunning(index: 1);
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = testSegmentBoundary(before, after, started);
 
       expect(boundary.segmentEndAlert, isNull);
       expect(boundary.segmentEndSemantics, isNull);
@@ -172,11 +148,7 @@ void main() {
         sessionStartedAtUtc: started,
       );
       final after = before.copyWith(phase: EnginePhase.sessionComplete);
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = testSegmentBoundary(before, after, started);
 
       final semantics = boundary.segmentEndSemantics;
       expect(semantics, isNotNull);

@@ -1,26 +1,26 @@
-# Panduan Build Aplikasi
+# Application Build Guide
 
-Halo! Halaman ini adalah panduan lengkap untuk melakukan _build_ aplikasi di lingkungan lokal. Fokus utama kita adalah target **Android**, namun kita juga akan membahas target sekunder seperti **Linux desktop** dan pembuatan _installer_ untuk **Windows**.
+This page provides a complete guide to building the application in a local development environment. The primary target is **Android**. This guide also covers secondary targets, namely **Linux desktop** and the creation of an _installer_ for **Windows**.
 
-_(Catatan: Konfigurasi build untuk iOS sebenarnya ada, namun tidak dicakup dalam dokumen ini karena bukan workflow utama pengembangan lokal)._
+_Note: The iOS build configuration exists in the repository, but it is not covered in this document because it is not part of the primary local development workflow._
 
-## Persiapan Awal (Prerequisites)
+## Prerequisites
 
-Sebelum mulai menjalankan perintah di terminal, pastikan beberapa hal berikut sudah siap di komputer kamu:
+Before running commands in the terminal, ensure that the following components are available on your computer:
 
-- **[Flutter SDK](https://docs.flutter.dev/get-started/install)** sudah terinstal dengan versi Dart SDK yang memenuhi batasan di file `pubspec.yaml`.
-- **Android Studio** atau **Android SDK** sudah terpasang dan terkonfigurasi.
-- **Perangkat fisik (HP)** atau **Emulator** siap digunakan untuk menjalankan aplikasi.
+- **[Flutter SDK](https://docs.flutter.dev/get-started/install)** is installed, with a Dart SDK version that satisfies the constraints defined in the `pubspec.yaml` file.
+- **Android Studio** or the **Android SDK** is installed and configured.
+- **A physical device (phone)** or an **emulator** is ready to run the application.
 
-Buka terminal di _repository root_ (folder utama proyek), lalu verifikasi kesiapan sistem kamu dengan menjalankan:
+Open a terminal in the _repository root_ (the main project directory), then verify your system setup by running:
 
 ```bash
 flutter doctor
 ```
 
-## Android: Build & Run
+## Android: Build and Run
 
-Ini adalah alur kerja harian yang paling sering kamu gunakan untuk pengembangan lokal:
+The following workflow is the most commonly used sequence for daily local development:
 
 ```bash
 flutter pub get
@@ -28,116 +28,116 @@ dart run build_runner build --delete-conflicting-outputs
 flutter run
 ```
 
-### Hal Penting yang Perlu Kamu Perhatikan:
+### Important Considerations
 
-- Perintah `flutter run` akan otomatis mendeteksi perangkat fisik yang terhubung atau emulator yang aktif. Jika ada lebih dari satu perangkat, Flutter akan meminta kamu memilih salah satu.
-- `build_runner` berfungsi untuk mendistribusikan _code generation_, termasuk database Drift.
-- Pastikan untuk **menjalankan ulang `build_runner**` setiap kali kamu mengubah skema database (_schema changes_) atau pembaruan kode yang membutuhkan _code generation_.
+- The `flutter run` command automatically detects connected physical devices or active emulators. If more than one device is available, Flutter prompts you to select one.
+- `build_runner` is used to run _code generation_, including code generation for the Drift database.
+- Run `build_runner` again whenever you make _schema changes_ to the database or any other code change that requires _code generation_.
 
 ## Linux Desktop
 
-Target Linux desktop sifatnya sekunder. Saat ini fitur sistem seperti OS _notifications_, _keep-screen-on_, dan _Focus monitoring_ belum didukung. Notifikasi dalam aplikasi baru mengandalkan _Alert tone_.
+Support for the Linux desktop target is secondary. At present, system features such as OS _notifications_, _keep-screen-on_, and _Focus monitoring_ are not supported. In-app notifications rely solely on the _alert tone_.
 
-### 1. Instalasi Dependensi Audio
+### 1. Installing Audio Dependencies
 
-Untuk pengguna Debian/Ubuntu, instal dependensi audio berikut agar _alert tone_ dapat berjalan:
+On Debian or Ubuntu, install the following audio dependencies so that the _alert tone_ can function:
 
 ```bash
 sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
 ```
 
-### 2. Build dan Jalankan
+### 2. Build and Run
 
-Gunakan perintah berikut untuk melakukan _build_ dan menjalankan aplikasi:
+Use the following commands to build and run the application:
 
 ```bash
 flutter build linux --debug
 flutter run -d linux
 ```
 
-File database akan tersimpan di direktori: `~/.local/share/com.dpzstudio.pomodoro_app/pomodoro.sqlite`
+The database file is stored in the following directory: `~/.local/share/com.dpzstudio.pomodoro_app/pomodoro.sqlite`
 
 ## Windows Installer
 
-Untuk membuat _installer_ di platform Windows, ada dua cara yang bisa kamu pilih:
+There are two methods for creating an _installer_ on the Windows platform:
 
-1. **GitHub Actions (Otomatis)**: Menggunakan workflow [Build Windows Release](https://www.google.com/search?q=../.github/workflows/windows-release.yml).
-2. **Build Lokal**: Menjalankan proses _packaging_ sendiri di komputer lokal untuk pengujian.
+1. **GitHub Actions (automated)**: uses the [Build Windows Release](https://www.google.com/search?q=../.github/workflows/windows-release.yml) workflow.
+2. **Local build**: runs the _packaging_ process on your own local computer for testing purposes.
 
-### Cara 1: Rilis Otomatis via GitHub Actions
+### Method 1: Automated Release via GitHub Actions
 
-Workflow ini akan menghasilkan file _installer_ (_unsigned_) khusus untuk _current-user_ yang kompatibel dengan Windows 10 atau versi yang lebih baru.
+This workflow produces an _unsigned_ _installer_ for the _current-user_ scope, compatible with Windows 10 or later.
 
-Kamu **tidak perlu menginstal Visual C++ runtime** terlebih dahulu di komputer target, karena DLL MSVC runtime versi rilis sudah dibundel langsung bersama file eksekusi (_app-local_).
+You **do not need to install the Visual C++ runtime** on the target computer, because the MSVC runtime DLLs for the release build are bundled directly with the executable (_app-local_).
 
-#### Langkah-langkah mengambil paket rilis:
+#### Steps to retrieve the release package
 
-1. Jalankan workflow dari tab **GitHub Actions**.
-2. Unduh artefak bernama `windows-release`.
-3. Ekstrak file ZIP yang berhasil diunduh.
-4. Jalankan file `pomodoro_<version>_setup.exe`.
+1. Run the workflow from the **GitHub Actions** tab.
+2. Download the artifact named `windows-release`.
+3. Extract the downloaded ZIP file.
+4. Run the `pomodoro_<version>_setup.exe` file.
 
-> **Catatan:** File ZIP berisi file _installer_ (bukan folder _portable app_). Masa berlaku artefak di GitHub Actions adalah **7 hari**.
+> **Note:** The ZIP file contains the _installer_ file, not a _portable app_ folder. Artifacts on GitHub Actions are retained for **7 days**.
 
-### Cara 2: Build Windows secara Lokal
+### Method 2: Local Windows Build
 
-Pastikan kamu sudah menginstal [Prasyarat Flutter Windows](https://docs.flutter.dev/platform-integration/windows/setup) dan [Inno Setup versi 6.3 atau yang lebih baru (seri 6.x)](https://jrsoftware.org/isdl.php).
+Make sure the [Flutter prerequisites for Windows](https://docs.flutter.dev/platform-integration/windows/setup) and [Inno Setup version 6.3 or later (6.x series)](https://jrsoftware.org/isdl.php) are installed.
 
-Jalankan skrip berikut melalui **PowerShell** dari _repository root_:
+Run the following script in **PowerShell** from the _repository root_:
 
 ```powershell
 flutter pub get
 dart run build_runner build
 flutter analyze --fatal-infos --fatal-warnings
 flutter build windows --release
-# Proses bundling MSVC CRT app-local: mengambil versi Redist\MSVC\v*\x64\Microsoft.VC*.CRT terbaru
-# (melewati folder v145 kosong pada runner VS 2026), atau VC\Tools\MSVC\*\bin\Hostx64\x64.
+# MSVC CRT app-local bundling: retrieves the latest Redist\MSVC\v*\x64\Microsoft.VC*.CRT version
+# (skipping the empty v145 folder on VS 2026 runners), or VC\Tools\MSVC\*\bin\Hostx64\x64.
 ./windows/ci/bundle_msvc_runtime.ps1
 & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" windows/installer/release.iss
 if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed" }
 ```
 
-Hasil akhir _installer_ berada di direktori: `build/windows/installer/pomodoro_<version>_setup.exe`
+The final _installer_ is located in the following directory: `build/windows/installer/pomodoro_<version>_setup.exe`
 
-#### Penentuan Versi (Version Format):
+#### Version Format
 
-Nomor versi diambil dari _four-part Windows file version_. Sebagai contoh, versi `1.2.0+3` di file `pubspec.yaml` akan dikonversi menjadi `1.2.0.3`, sehingga menghasilkan installer bernama `pomodoro_1.2.0.3_setup.exe`.
+The version number is derived from the _four-part Windows file version_. For example, version `1.2.0+3` in `pubspec.yaml` is converted to `1.2.0.3`, producing an _installer_ named `pomodoro_1.2.0.3_setup.exe`.
 
-Skrip installer ([release.iss](https://www.google.com/search?q=../windows/installer/release.iss)) akan membungkus seluruh _bundle_ Release x64, termasuk aset Flutter, _plugin libraries_, dan MSVC runtime _app-local_.
+The installer script ([release.iss](https://www.google.com/search?q=../windows/installer/release.iss)) packages the entire Release x64 _bundle_, including Flutter assets, _plugin libraries_, and the MSVC runtime _app-local_.
 
-### Perilaku Installer & Hal-hal Khusus
+### Installer Behavior and Special Considerations
 
-- **Lokasi Instalasi**: Secara _default_ terinstal ke `%LOCALAPPDATA%\Programs\Pomodoro` tanpa memerlukan hak akses administrator (_admin access_).
-- **Shortcut & Registrasi**: Otomatis menambahkan _shortcut_ di Start Menu, opsi _shortcut_ di Desktop, serta mendaftarkan nama **Pomodoro** di daftar _Installed Apps_ Windows.
-- **Pembaruan Aplikasi**: Menjalankan _installer_ baru akan memperbarui instalasi yang sudah ada.
-- **Tips Upgrade**: Tutup aplikasi terlebih dahulu sebelum _upgrade_. Folder _portable_ lama tidak akan terhapus secara otomatis.
-- **Identitas & Data**: Aplikasi hasil instalasi berbagi identitas dan data tersimpan (_saved data_) yang sama dengan versi _portable_ jika dijalankan oleh pengguna Windows yang sama.
-- **Proses Uninstall**: Menghapus file aplikasi dan _shortcut_, namun **tetap mempertahankan data pengguna** yang tersimpan.
-- **Pengujian**: Hindari menjalankan versi terinstal dan versi _portable_ secara bersamaan.
-- **Build Debug**: Versi _debug_ tidak dibundel ke dalam _installer_. Perintah `flutter build windows --debug` tetap bisa digunakan untuk pengembangan lokal, tetapi butuh Visual C++ debug runtime dari Visual Studio. Versi ini tidak disediakan oleh Visual C++ Redistributable biasa dan tidak dilesensikan oleh Microsoft untuk didistribusikan ulang.
+- **Installation location**: by default, the application is installed to `%LOCALAPPDATA%\Programs\Pomodoro` without requiring administrator access.
+- **Shortcuts and registration**: the installer automatically adds a shortcut to the Start Menu, provides an optional Desktop shortcut, and registers **Pomodoro** in the Windows _Installed Apps_ list.
+- **Application updates**: running a new installer updates the existing installation.
+- **Upgrade tip**: close the application before upgrading. Old _portable_ folders are not deleted automatically.
+- **Identity and data**: the installed application shares the same identity and saved data as the _portable_ version when run by the same Windows user.
+- **Uninstall process**: removes the application files and shortcuts, but **retains user data** that has been saved.
+- **Testing**: avoid running the installed version and the _portable_ version at the same time.
+- **Debug builds**: _debug_ versions are not bundled into the _installer_. The command `flutter build windows --debug` can still be used for local development, but it requires the Visual C++ debug runtime from Visual Studio. This runtime is not provided by the standard Visual C++ Redistributable and is not licensed by Microsoft for redistribution.
 
-### Pengujian Installer (Smoke Check)
+### Installer Testing (Smoke Check)
 
-Kamu bisa melakukan uji coba pada komputer Windows bersih (tanpa komponen Visual C++):
+You can test on a clean Windows computer (without any Visual C++ components):
 
-1. **Uji Instalasi**: Jalankan _installer_ sebagai pengguna standar (_standard user_). Pastikan tidak muncul prompt _administrator_ dan lokasi instalasi sesuai _default_.
-2. **Uji Jalankan**: Biarkan opsi _shortcut_ desktop tidak dicentang. Buka **Pomodoro** via Start Menu, lalu pastikan _timer_ dan data tersimpan dapat dimuat dengan baik.
-3. **Uji Re-install**: Tutup aplikasi, jalankan kembali _installer_ dengan mencentang _shortcut_ desktop. Pastikan aplikasi tetap terdaftar tunggal di Windows dan data lama tidak hilang.
-4. **Uji Uninstall**: Hapus aplikasi melalui _Windows Settings_. Pastikan seluruh file instalasi beserta kedua _shortcut_ terhapus.
-5. **Uji Verifikasi Data**: Instal kembali aplikasi dan pastikan data tersimpan sebelumnya masih ada dan utuh.
+1. **Installation test**: run the installer as a _standard user_. Confirm that no administrator prompt appears and that the installation location matches the default.
+2. **Launch test**: leave the Desktop shortcut option unchecked. Open **Pomodoro** from the Start Menu, then confirm that the _timer_ and saved data load correctly.
+3. **Re-install test**: close the application, then run the installer again with the Desktop shortcut option checked. Confirm that the application remains registered as a single entry in Windows and that previous data is not lost.
+4. **Uninstall test**: remove the application through _Windows Settings_. Confirm that all installation files and both shortcuts are deleted.
+5. **Data verification test**: reinstall the application, then confirm that previously saved data is still present and intact.
 
-## Verifikasi Akhir (Sanity Check)
+## Final Verification (Sanity Check)
 
-Setelah berhasil melakukan _build_ atau menjalankan aplikasi, sangat disarankan untuk melakukan pengujian kualitas kode berikut sebelum membuat _pull request_ / _commit_:
+After a successful build or run, it is strongly recommended to perform the following code quality checks before creating a _pull request_ or _commit_:
 
 ```bash
 flutter analyze
 flutter test
 ```
 
-## Opsional: Tag Debug Berdurasi Pendek
+## Optional: Short-Duration Debug Tag
 
-Untuk keperluan _manual QA_, kamu bisa mengaktifkan _Debug Tag_ khusus dengan durasi 5 detik. Perlu diingat, fitur ini hanya untuk keperluan pengujian dan bukan untuk penggunaan harian normal.
+For _manual QA_ purposes, you can enable a special _Debug Tag_ with a duration of 5 seconds. Please note that this feature is intended for testing only and is not meant for normal daily use.
 
 ```bash
 flutter run --dart-define=DEBUG_SHORT_TAG=true

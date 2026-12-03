@@ -41,18 +41,22 @@ class TagPickerField extends ConsumerWidget {
           }
         }
         selected ??= tags.isNotEmpty ? tags.first : null;
+        final scheme = Theme.of(context).colorScheme;
+        final iconColor = scheme.onSurfaceVariant;
         return Material(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          color: scheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: enabled ? () => showTagSelectSheet(context, ref) : null,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  const Icon(PresentationPhosphorIcons.tag),
-                  const SizedBox(width: 12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(
+                  children: [
+                    Icon(PresentationPhosphorIcons.tag, color: iconColor),
+                    const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,18 +67,15 @@ class TagPickerField extends ConsumerWidget {
                         ),
                         Text(
                           modeLabel,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                              ),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(PresentationPhosphorIcons.caretDown),
-                ],
+                    Icon(PresentationPhosphorIcons.caretDown, color: iconColor),
+                  ],
+                ),
               ),
             ),
           ),

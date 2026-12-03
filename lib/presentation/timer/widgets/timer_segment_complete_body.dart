@@ -75,7 +75,8 @@ class TimerSegmentCompleteBody extends ConsumerWidget {
                 () => ref.read(timerCoordinatorProvider).advanceSegment(),
               ),
               style: FilledButton.styleFrom(
-                minimumSize: const Size(double.infinity, 48),
+                minimumSize: const Size(double.infinity, 52),
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
               ),
               child: Text(
                 nextIsRest ? l10n.startBreakUpper : l10n.startFocusUpper,

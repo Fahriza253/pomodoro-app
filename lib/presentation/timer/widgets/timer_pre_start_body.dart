@@ -5,6 +5,7 @@ import 'package:pomodoro_app/presentation/l10n/l10n_extensions.dart';
 import 'package:pomodoro_app/presentation/tag/tag_providers.dart';
 import 'package:pomodoro_app/presentation/timer/segment_labels.dart';
 import 'package:pomodoro_app/presentation/timer/timer_layout.dart';
+import 'package:pomodoro_app/presentation/timer/timer_typography.dart';
 import 'package:pomodoro_app/presentation/timer/widgets/timer_active_session_chips.dart';
 import 'package:pomodoro_app/presentation/timer/widgets/timer_display_ring.dart';
 
@@ -28,13 +29,6 @@ class TimerPreStartBody extends ConsumerWidget {
         .where((t) => t.id == tagId)
         .map((t) => t.name)
         .firstOrNull;
-    final scheme = Theme.of(context).colorScheme;
-    final countdownStyle = Theme.of(context).textTheme.displayLarge?.copyWith(
-      fontWeight: FontWeight.w700,
-      color: scheme.onSurface,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-
     return TimerStageLayout(
       header: TimerActiveSessionChips(
         tagName: tagName,
@@ -50,7 +44,7 @@ class TimerPreStartBody extends ConsumerWidget {
         showRing: true,
         centerChild: Text(
           '$countdown',
-          style: countdownStyle,
+          style: timerHeroTextStyle(context),
           textAlign: TextAlign.center,
         ),
       ),

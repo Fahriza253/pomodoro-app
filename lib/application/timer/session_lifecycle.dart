@@ -20,6 +20,7 @@ import 'package:pomodoro_app/domain/timer/early_stop_grace.dart';
 import 'package:pomodoro_app/domain/timer/models/segment_plan.dart';
 import 'package:pomodoro_app/domain/timer/models/session_plan.dart';
 import 'package:pomodoro_app/domain/timer/models/timer_engine_state.dart';
+import 'package:pomodoro_app/domain/timer/models/timer_engine_transition.dart';
 import 'package:pomodoro_app/domain/timer/segment_planner.dart';
 import 'package:pomodoro_app/domain/timer/timer_engine.dart';
 import 'package:pomodoro_app/domain/timer/timer_transition_error.dart';
@@ -133,10 +134,7 @@ class SessionLifecycle {
   );
 
   Future<LifecycleResult> resume() => _mutateAndPersist(
-    mutate: (now) {
-      _engine.resume(now);
-      _engine.tick(now);
-    },
+    mutate: _engine.resumeThenTick,
     reason: PersistReason.resume,
   );
 
@@ -147,13 +145,13 @@ class SessionLifecycle {
     if (isWithinEarlyStopGrace(activeSec)) {
       // BR-TIMER-026: discard — no abandoned row, no failure tone.
       await _discardActiveSession();
-      _engine.confirmStop();
+      _engine.confirmStop(_clock.nowUtc());
       return _result(before);
     }
     return _finalizeThenIdle(
       before: before,
       status: SessionStatus.abandoned,
-      resetEngine: _engine.confirmStop,
+      resetEngine: () => _engine.confirmStop(_clock.nowUtc()),
     );
   }
 
@@ -169,9 +167,9 @@ class SessionLifecycle {
 
   Future<LifecycleResult> continuePomodoro() async {
     await _guardActiveSession();
-    final before = _engine.currentState;
-    _engine.continuePomodoro(_clock.nowUtc());
-    final after = _engine.currentState;
+    final transition = _engine.continuePomodoro(_clock.nowUtc());
+    final before = transition.before;
+    final after = transition.after;
     final newSegments = after.segments.skip(before.segments.length).toList();
     final newInputs = newSegments.map((plan) {
       return CreateSegmentInput(
@@ -192,11 +190,7 @@ class SessionLifecycle {
       totalPausedSec: _totals.totalPausedSec(after),
     );
     final nowUtc = _clock.nowUtc();
-    final boundary = describeSegmentBoundary(
-      before: before,
-      after: after,
-      nowUtc: nowUtc,
-    );
+    final boundary = boundaryFromEngineTransition(transition, nowUtc);
     await _persistence.syncAfterTransition(
       before: before,
       reason: PersistReason.segmentTransition,
@@ -213,10 +207,12 @@ class SessionLifecycle {
     }
     return _mutateAndPersist(
       mutate: (now) {
+        final start = _engine.currentState;
         if (_engine.currentState.phase == EnginePhase.paused) {
           _engine.resume(now);
         }
         _engine.completeFlexible(now);
+        return TimerEngine.transitionBetween(start, _engine.currentState, now);
       },
       reason: PersistReason.segmentTransition,
     );
@@ -316,13 +312,9 @@ class SessionLifecycle {
       persisted: persisted,
     );
     final nowUtc = _clock.nowUtc();
-    _engine.restoreFromPersisted(rebuilt, nowUtc);
-    var after = _engine.currentState;
-    final boundary = describeSegmentBoundary(
-      before: rebuilt,
-      after: after,
-      nowUtc: nowUtc,
-    );
+    final restoreTransition = _engine.restoreFromPersisted(rebuilt, nowUtc);
+    var after = restoreTransition.after;
+    final boundary = boundaryFromEngineTransition(restoreTransition, nowUtc);
     if (boundary.significant) {
       await _persistence.syncAfterTransition(
         before: rebuilt,
@@ -351,22 +343,17 @@ class SessionLifecycle {
 
   /// Wall-clock tick — MUST NOT persist unless phase/index changed (BR-TIMER-025).
   Future<LifecycleResult> tick() async {
-    final before = _engine.currentState;
     final nowUtc = _clock.nowUtc();
-    _engine.tick(nowUtc);
-    final boundary = describeSegmentBoundary(
-      before: before,
-      after: _engine.currentState,
-      nowUtc: nowUtc,
-    );
+    final transition = _engine.tick(nowUtc);
+    final boundary = boundaryFromEngineTransition(transition, nowUtc);
     if (boundary.significant) {
       await _persistence.syncAfterTransition(
-        before: before,
+        before: transition.before,
         reason: PersistReason.segmentTransition,
         boundary: boundary,
       );
     }
-    return _result(before, boundary: boundary);
+    return _result(transition.before, boundary: boundary);
   }
 
   Future<LifecycleResult> failForFocusViolation() async {
@@ -378,8 +365,8 @@ class SessionLifecycle {
       before: before,
       status: SessionStatus.failed,
       resetEngine: () {
-        _engine.reportFocusViolation();
-        _engine.resetAfterTerminalHandled();
+        _engine.reportFocusViolation(_clock.nowUtc());
+        _engine.resetAfterTerminalHandled(_clock.nowUtc());
       },
     );
   }
@@ -436,7 +423,10 @@ class SessionLifecycle {
       currentSegmentId: _context.currentSegmentId(after),
       segmentBoundary:
           boundary ??
-          describeSegmentBoundary(before: before, after: after, nowUtc: nowUtc),
+          boundaryFromEngineTransition(
+            TimerEngine.transitionBetween(before, after, nowUtc),
+            nowUtc,
+          ),
       terminalFollowUp: _terminalFollowUp(before: before, after: after),
     );
   }
@@ -466,8 +456,9 @@ class SessionLifecycle {
       await _persistence.deleteActiveSnapshot();
       _context.clearAfterTerminal(retainTagContext: retainTagContext);
     }
-    _engine.dismissSessionComplete();
-    _engine.resetAfterTerminalHandled();
+    final now = _clock.nowUtc();
+    _engine.dismissSessionComplete(now);
+    _engine.resetAfterTerminalHandled(now);
   }
 
   /// Terminal write + idle engine. [LifecycleResult.sessionId] is the
@@ -486,10 +477,9 @@ class SessionLifecycle {
     resetEngine();
     final after = _engine.currentState;
     final nowUtc = _clock.nowUtc();
-    final boundary = describeSegmentBoundary(
-      before: before,
-      after: after,
-      nowUtc: nowUtc,
+    final boundary = boundaryFromEngineTransition(
+      TimerEngine.transitionBetween(before, after, nowUtc),
+      nowUtc,
     );
     return LifecycleResult(
       before: before,
@@ -561,23 +551,18 @@ class SessionLifecycle {
   }
 
   Future<LifecycleResult> _mutateAndPersist({
-    required void Function(DateTime now) mutate,
+    required TimerEngineTransition Function(DateTime now) mutate,
     required PersistReason reason,
   }) async {
-    final before = _engine.currentState;
     final nowUtc = _clock.nowUtc();
-    mutate(nowUtc);
-    final boundary = describeSegmentBoundary(
-      before: before,
-      after: _engine.currentState,
-      nowUtc: nowUtc,
-    );
+    final transition = mutate(nowUtc);
+    final boundary = boundaryFromEngineTransition(transition, nowUtc);
     await _persistence.syncAfterTransition(
-      before: before,
+      before: transition.before,
       reason: reason,
       boundary: boundary,
     );
-    return _result(before, boundary: boundary);
+    return _result(transition.before, boundary: boundary);
   }
 
   Future<void> _discardActiveSession() async {

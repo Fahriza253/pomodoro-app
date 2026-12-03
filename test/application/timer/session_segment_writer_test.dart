@@ -1,4 +1,4 @@
-import 'package:pomodoro_app/application/timer/segment_boundary_description.dart';
+import 'boundary_test_support.dart';
 import 'package:pomodoro_app/application/timer/session_segment_writer.dart';
 import 'package:pomodoro_app/domain/timer/segment_completion_semantics.dart';
 import 'package:pomodoro_app/data/database/app_database.dart';
@@ -169,11 +169,7 @@ void main() {
       await writer.syncOnTransition(
         sessionId: seeded.sessionId,
         segmentIds: seeded.segmentIds,
-        boundary: describeSegmentBoundary(
-          before: before,
-          after: after,
-          nowUtc: clock.nowUtc(),
-        ),
+        boundary: testSegmentBoundary(before, after, clock.nowUtc()),
         totalActiveSec: 30,
         totalPausedSec: 0,
       );
@@ -229,11 +225,7 @@ void main() {
         await writer.syncOnTransition(
           sessionId: seeded.sessionId,
           segmentIds: seeded.segmentIds,
-          boundary: describeSegmentBoundary(
-          before: before,
-          after: after,
-          nowUtc: clock.nowUtc(),
-        ),
+          boundary: testSegmentBoundary(before, after, clock.nowUtc()),
           totalActiveSec: 50,
           totalPausedSec: 0,
         );
@@ -293,11 +285,7 @@ void main() {
         await writer.syncOnTransition(
           sessionId: sessionId,
           segmentIds: [segmentId],
-          boundary: describeSegmentBoundary(
-          before: before,
-          after: after,
-          nowUtc: clock.nowUtc(),
-        ),
+          boundary: testSegmentBoundary(before, after, clock.nowUtc()),
           totalActiveSec: 120,
           totalPausedSec: 0,
         );

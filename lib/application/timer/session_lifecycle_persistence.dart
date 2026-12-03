@@ -7,6 +7,7 @@ import 'package:pomodoro_app/data/repositories/active_timer_state_repository.dar
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/domain/timer/active_timer_state.dart';
 import 'package:pomodoro_app/domain/timer/models/timer_engine_state.dart';
+import 'package:pomodoro_app/domain/timer/timer_engine.dart';
 import 'package:pomodoro_app/platform/clock/clock_adapter.dart';
 
 /// Segment sync and [ActiveTimerState] writes for [SessionLifecycle].
@@ -43,12 +44,12 @@ class SessionLifecyclePersistence {
     SegmentBoundaryDescription? boundary,
     bool omitStartedSegment = false,
   }) async {
+    final nowUtc = _clock.nowUtc();
     final resolved =
         boundary ??
-        describeSegmentBoundary(
-          before: before,
-          after: _currentEngineState(),
-          nowUtc: _clock.nowUtc(),
+        boundaryFromEngineTransition(
+          TimerEngine.transitionBetween(before, _currentEngineState(), nowUtc),
+          nowUtc,
         );
     final after = resolved.after;
     final sessionId = _context.sessionId;

@@ -66,8 +66,7 @@ class _SlideToStopState extends State<SlideToStop>
   @override
   void initState() {
     super.initState();
-        _snapController =
-        AnimationController(
+    _snapController = AnimationController(
           vsync: this,
           duration: const Duration(milliseconds: 220),
         )..addListener(() {

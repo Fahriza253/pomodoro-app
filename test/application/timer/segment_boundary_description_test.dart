@@ -1,5 +1,6 @@
 import 'package:pomodoro_app/application/timer/segment_boundary_description.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
+import 'package:pomodoro_app/domain/timer/timer_engine.dart';
 import 'package:pomodoro_app/domain/tag/config_snapshot.dart';
 import 'package:pomodoro_app/domain/timer/models/segment_plan.dart';
 import 'package:pomodoro_app/domain/timer/models/timer_engine_state.dart';
@@ -30,16 +31,20 @@ void main() {
     );
   }
 
+  SegmentBoundaryDescription boundaryFor(
+    TimerEngineState before,
+    TimerEngineState after,
+  ) {
+    final transition = TimerEngine.transitionBetween(before, after, started);
+    return boundaryFromEngineTransition(transition, started);
+  }
+
   group('describeSegmentBoundary', () {
     test('Pomodoro tick into segmentComplete is significant with alert', () {
       final before = pomodoroRunning(index: 0);
       final after = before.copyWith(phase: EnginePhase.segmentComplete);
 
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = boundaryFor(before, after);
 
       expect(boundary.significant, isTrue);
       expect(boundary.segmentEndAlert, isNotNull);
@@ -53,11 +58,7 @@ void main() {
       );
       final after = pomodoroRunning(index: 1);
 
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = boundaryFor(before, after);
 
       expect(boundary.significant, isTrue);
       expect(boundary.segmentEndAlert, isNull);
@@ -69,11 +70,7 @@ void main() {
         segmentStartedAtUtc: started.add(const Duration(seconds: 40)),
       );
 
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = boundaryFor(before, after);
 
       expect(boundary.significant, isTrue);
       expect(boundary.segmentEndAlert, isNotNull);
@@ -86,11 +83,7 @@ void main() {
       );
       final after = pomodoroRunning(index: 1);
 
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = boundaryFor(before, after);
 
       expect(boundary.significant, isTrue);
       expect(boundary.segmentEndAlert, isNull);
@@ -100,11 +93,7 @@ void main() {
       final before = pomodoroRunning(index: 1);
       final after = before.copyWith(phase: EnginePhase.sessionComplete);
 
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = boundaryFor(before, after);
 
       expect(boundary.significant, isTrue);
       expect(boundary.segmentEndAlert, isNotNull);
@@ -115,11 +104,7 @@ void main() {
       final before = pomodoroRunning(index: 0);
       final after = before;
 
-      final boundary = describeSegmentBoundary(
-        before: before,
-        after: after,
-        nowUtc: started,
-      );
+      final boundary = boundaryFor(before, after);
 
       expect(boundary.significant, isFalse);
       expect(boundary.segmentEndAlert, isNull);

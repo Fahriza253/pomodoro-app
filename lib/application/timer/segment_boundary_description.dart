@@ -1,6 +1,7 @@
 import 'package:pomodoro_app/application/timer/segment_end_semantics.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/domain/timer/models/timer_engine_state.dart';
+import 'package:pomodoro_app/domain/timer/models/timer_engine_transition.dart';
 import 'package:pomodoro_app/domain/timer/segment_completion_semantics.dart';
 
 /// What finished for a segment-end Alert (when [segmentEndAlert] is non-null).
@@ -41,16 +42,17 @@ class SegmentBoundaryDescription {
   final SegmentCompletionSemantics? completionSemantics;
 }
 
-/// Derives the single Segment boundary description for a lifecycle transition.
+/// Builds Segment boundary metadata for lifecycle and Alerts.
+///
+/// [significant] and [completionSemantics] MUST come from [TimerEngineTransition]
+/// when the transition originated from [TimerEngine].
 SegmentBoundaryDescription describeSegmentBoundary({
   required TimerEngineState before,
   required TimerEngineState after,
   required DateTime nowUtc,
+  required bool significant,
+  SegmentCompletionSemantics? completionSemantics,
 }) {
-  final significant =
-      before.phase != after.phase ||
-      before.currentSegmentIndex != after.currentSegmentIndex;
-
   final alert = significant ? _segmentEndAlert(before, after) : null;
   return SegmentBoundaryDescription(
     before: before,
@@ -66,13 +68,21 @@ SegmentBoundaryDescription describeSegmentBoundary({
             hasSegmentEndAlert: alert != null,
           )
         : null,
-    completionSemantics: significant
-        ? deriveSegmentCompletionSemantics(
-            before: before,
-            after: after,
-            nowUtc: nowUtc,
-          )
-        : null,
+    completionSemantics: significant ? completionSemantics : null,
+  );
+}
+
+/// Wraps a [TimerEngineTransition] for persistence and segment-end Alerts.
+SegmentBoundaryDescription boundaryFromEngineTransition(
+  TimerEngineTransition transition,
+  DateTime nowUtc,
+) {
+  return describeSegmentBoundary(
+    before: transition.before,
+    after: transition.after,
+    nowUtc: nowUtc,
+    significant: transition.significant,
+    completionSemantics: transition.completionSemantics,
   );
 }
 

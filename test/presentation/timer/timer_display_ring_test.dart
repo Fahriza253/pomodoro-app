@@ -1,27 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pomodoro_app/app/theme/app_theme.dart';
-import 'package:pomodoro_app/app/theme/segment_semantic_color.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/presentation/timer/widgets/timer_display_ring.dart';
 
+Finder ringCustomPaint() {
+  return find.descendant(
+    of: find.byType(TimerDisplayRing),
+    matching: find.byType(CustomPaint),
+  );
+}
+
 void main() {
   group('TimerDisplayRing', () {
-    Future<Color?> ringForegroundColor(WidgetTester tester) async {
-      final indicator = tester.widget<CircularProgressIndicator>(
-        find.byType(CircularProgressIndicator),
-      );
-      return indicator.color;
-    }
-
-    testWidgets('progress stroke uses segment semantic color', (tester) async {
-      final theme = AppThemeData.light();
-      final scheme = theme.colorScheme;
-
+    testWidgets('countdown shows ring via CustomPaint', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: theme,
-          home: TimerDisplayRing(
+          theme: AppThemeData.light(),
+          home: const TimerDisplayRing(
             displaySec: 60,
             isCountdown: true,
             plannedSec: 120,
@@ -29,34 +25,29 @@ void main() {
           ),
         ),
       );
+      await tester.pump();
 
-      expect(
-        await ringForegroundColor(tester),
-        segmentSemanticColor(scheme, SegmentType.shortRest),
-      );
+      expect(ringCustomPaint(), findsOneWidget);
+      expect(find.text('01:00'), findsOneWidget);
     });
 
-    testWidgets('count-up flexible session ring uses primary segment color', (
+    testWidgets('count-up flexible session shows indeterminate ring', (
       tester,
     ) async {
-      final theme = AppThemeData.light();
-      final scheme = theme.colorScheme;
-
       await tester.pumpWidget(
         MaterialApp(
-          theme: theme,
-          home: TimerDisplayRing(
+          theme: AppThemeData.light(),
+          home: const TimerDisplayRing(
             displaySec: 90,
             isCountdown: false,
             segmentType: SegmentType.flexible,
           ),
         ),
       );
+      await tester.pump();
 
-      expect(
-        await ringForegroundColor(tester),
-        segmentSemanticColor(scheme, SegmentType.flexible),
-      );
+      expect(ringCustomPaint(), findsOneWidget);
+      expect(find.text('01:30'), findsOneWidget);
     });
 
     testWidgets('hide ring when showRing is false', (tester) async {
@@ -72,7 +63,7 @@ void main() {
         ),
       );
 
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(ringCustomPaint(), findsNothing);
       expect(find.text('00:03'), findsOneWidget);
     });
   });

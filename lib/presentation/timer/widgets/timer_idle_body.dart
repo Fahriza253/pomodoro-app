@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/presentation/l10n/l10n_extensions.dart';
 import 'package:pomodoro_app/presentation/shared/app_layout.dart';
-import 'package:pomodoro_app/presentation/timer/timer_format.dart';
 import 'package:pomodoro_app/presentation/timer/timer_layout.dart';
 import 'package:pomodoro_app/presentation/timer/timer_providers.dart';
 import 'package:pomodoro_app/presentation/timer/widgets/tag_picker_field.dart';
+import 'package:pomodoro_app/presentation/timer/widgets/timer_display_ring.dart';
 
 class TimerIdleBody extends ConsumerWidget {
   const TimerIdleBody({
@@ -44,30 +44,14 @@ class TimerIdleBody extends ConsumerWidget {
           ),
         ],
       ),
-      visual: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            formatTimerSeconds(
-              ui.selectedMode == TimerMode.pomodoro ? previewSec : 0,
-            ),
-            style: Theme.of(context).textTheme.displayMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.onSurface,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          if (ui.selectedMode == TimerMode.flexible && reminderEnabled) ...[
-            const SizedBox(height: 8),
-            Text(
-              l10n.flexibleReminderEveryMinutes(reminderMin ?? 25),
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ],
+      visual: TimerDisplayRing(
+        displaySec: ui.selectedMode == TimerMode.pomodoro ? previewSec : 0,
+        isCountdown: ui.selectedMode == TimerMode.pomodoro,
+        plannedSec: ui.selectedMode == TimerMode.pomodoro ? previewSec : null,
+        segmentType: SegmentType.focus,
+        subtitle: ui.selectedMode == TimerMode.flexible && reminderEnabled
+            ? l10n.flexibleReminderEveryMinutes(reminderMin ?? 25)
+            : null,
       ),
       footer: TimerButtonSlot(
         child: FilledButton(
