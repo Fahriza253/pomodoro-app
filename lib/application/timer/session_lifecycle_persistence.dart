@@ -13,18 +13,13 @@ import 'package:pomodoro_app/platform/clock/clock_adapter.dart';
 /// Segment sync and [ActiveTimerState] writes for [SessionLifecycle].
 class SessionLifecyclePersistence {
   SessionLifecyclePersistence({
-    required SessionRuntimeContext context,
-    required SessionWallClockTotals totals,
-    required SessionSegmentWriter segmentWriter,
-    required ActiveTimerStateRepository activeTimerStateRepository,
-    required ClockAdapter clock,
-    required TimerEngineState Function() currentEngineState,
-  }) : _context = context,
-       _totals = totals,
-       _segmentWriter = segmentWriter,
-       _activeTimerStateRepository = activeTimerStateRepository,
-       _clock = clock,
-       _currentEngineState = currentEngineState;
+    required this._context,
+    required this._totals,
+    required this._segmentWriter,
+    required this._activeTimerStateRepository,
+    required this._clock,
+    required this._currentEngineState,
+  });
 
   final SessionRuntimeContext _context;
   final SessionWallClockTotals _totals;

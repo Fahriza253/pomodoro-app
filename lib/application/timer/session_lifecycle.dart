@@ -32,7 +32,7 @@ class SessionLifecycle {
   SessionLifecycle({
     required SessionRepository sessionRepository,
     required this._tagRepository,
-    required ActiveTimerStateRepository activeTimerStateRepository,
+    required this._activeTimerStateRepository,
     required ClockAdapter clock,
     SessionSegmentWriter? segmentWriter,
     TimerEngine? engine,
@@ -41,7 +41,6 @@ class SessionLifecycle {
     TimerStateBuilder? stateBuilder,
     Uuid? uuid,
   }) : _sessionRepository = sessionRepository,
-       _activeTimerStateRepository = activeTimerStateRepository,
        _clock = clock,
        _segmentWriter =
            segmentWriter ??
@@ -128,10 +127,8 @@ class SessionLifecycle {
     );
   }
 
-  Future<LifecycleResult> pause() => _mutateAndPersist(
-    mutate: _engine.pause,
-    reason: PersistReason.pause,
-  );
+  Future<LifecycleResult> pause() =>
+      _mutateAndPersist(mutate: _engine.pause, reason: PersistReason.pause);
 
   Future<LifecycleResult> resume() => _mutateAndPersist(
     mutate: _engine.resumeThenTick,
@@ -313,7 +310,6 @@ class SessionLifecycle {
     );
     final nowUtc = _clock.nowUtc();
     final restoreTransition = _engine.restoreFromPersisted(rebuilt, nowUtc);
-    var after = restoreTransition.after;
     final boundary = boundaryFromEngineTransition(restoreTransition, nowUtc);
     if (boundary.significant) {
       await _persistence.syncAfterTransition(
@@ -321,7 +317,6 @@ class SessionLifecycle {
         reason: PersistReason.segmentTransition,
         boundary: boundary,
       );
-      after = _engine.currentState;
     }
     await _persistence.persistActiveSnapshot(PersistReason.sessionStart);
     return _result(rebuilt, boundary: boundary);
