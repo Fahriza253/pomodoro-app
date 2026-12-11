@@ -10,7 +10,7 @@ enum TimerFlowChangeKind {
   recoveryOrCompletion,
 }
 
-/// Classifies flow updates without comparing every legacy [TimerViewState] field.
+/// Classifies flow updates for chrome vs display-tick consumers.
 TimerFlowChangeKind classifyTimerFlowChange(
   TimerFlowState previous,
   TimerFlowState next,

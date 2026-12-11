@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pomodoro_app/app/timer_providers.dart';
-import 'package:pomodoro_app/application/timer/timer_view_state.dart';
+import 'package:pomodoro_app/application/timer/timer_flow_state.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/presentation/l10n/l10n_extensions.dart';
 import 'package:pomodoro_app/presentation/shared/phosphor_icon_data.dart';
@@ -15,24 +15,57 @@ import 'package:pomodoro_app/presentation/timer/widgets/timer_display_ring.dart'
 
 class TimerActiveBody extends ConsumerWidget {
   const TimerActiveBody({
-    required this.view,
     required this.isPaused,
     super.key,
   });
 
-  final TimerViewState view;
   final bool isPaused;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final flow = ref.watch(timerFlowChromeProvider).valueOrNull;
+    final active = switch (flow) {
+      TimerActiveRunningFlow() => flow,
+      TimerActivePausedFlow() => flow,
+      _ => null,
+    };
+    if (active == null) {
+      return const SizedBox.shrink();
+    }
+
     final l10n = context.l10n;
-    final isRest = isRestSegment(view.currentSegmentType);
+    final segmentType = switch (active) {
+      TimerActiveRunningFlow(:final currentSegmentType) => currentSegmentType,
+      TimerActivePausedFlow(:final currentSegmentType) => currentSegmentType,
+      _ => null,
+    };
+    final tagName = switch (active) {
+      TimerActiveRunningFlow(:final tagName) => tagName,
+      TimerActivePausedFlow(:final tagName) => tagName,
+      _ => null,
+    };
+    final mode = switch (active) {
+      TimerActiveRunningFlow(:final mode) => mode,
+      TimerActivePausedFlow(:final mode) => mode,
+      _ => null,
+    };
+    final canSkipBreak = switch (active) {
+      TimerActiveRunningFlow(:final actions) => actions.canSkipBreak,
+      _ => false,
+    };
+    final canCompleteFlexible = switch (active) {
+      TimerActiveRunningFlow(:final actions) => actions.canCompleteFlexible,
+      TimerActivePausedFlow(:final actions) => actions.canCompleteFlexible,
+      _ => false,
+    };
+
+    final isRest = isRestSegment(segmentType);
     return TimerStageLayout(
       header: TimerActiveSessionChips(
-        tagName: view.tagName,
-        segmentType: view.currentSegmentType ?? SegmentType.focus,
-        segmentLabel: segmentTypeLabel(l10n, view.currentSegmentType),
-        sessionProgress: pomodoroSessionProgressLabel(view),
+        tagName: tagName,
+        segmentType: segmentType ?? SegmentType.focus,
+        segmentLabel: segmentTypeLabel(l10n, segmentType),
+        sessionProgress: pomodoroSessionProgressLabel(active),
       ),
       visual: const LiveTimerDisplayRing(),
       footer: Column(
@@ -97,7 +130,7 @@ class TimerActiveBody extends ConsumerWidget {
               const LiveSlideToStop(),
             ],
           ),
-          if (isRest && !isPaused) ...[
+          if (isRest && !isPaused && canSkipBreak) ...[
             const SizedBox(height: 12),
             TimerButtonSlot(
               child: TextButton(
@@ -110,7 +143,7 @@ class TimerActiveBody extends ConsumerWidget {
               ),
             ),
           ],
-          if (view.mode == TimerMode.flexible) ...[
+          if (mode == TimerMode.flexible && canCompleteFlexible) ...[
             const SizedBox(height: 12),
             TimerButtonSlot(
               child: FilledButton(
@@ -130,14 +163,34 @@ class TimerActiveBody extends ConsumerWidget {
 }
 
 /// Focus-in-cycle progress, e.g. `1/4` while the first focus is running.
-String? pomodoroSessionProgressLabel(TimerViewState view) {
-  if (view.mode != TimerMode.pomodoro || view.totalFocusInCycle <= 0) {
+String? pomodoroSessionProgressLabel(TimerFlowState active) {
+  final mode = switch (active) {
+    TimerActiveRunningFlow(:final mode) => mode,
+    TimerActivePausedFlow(:final mode) => mode,
+    _ => null,
+  };
+  final totalFocusInCycle = switch (active) {
+    TimerActiveRunningFlow(:final totalFocusInCycle) => totalFocusInCycle,
+    TimerActivePausedFlow(:final totalFocusInCycle) => totalFocusInCycle,
+    _ => 0,
+  };
+  final currentSegmentType = switch (active) {
+    TimerActiveRunningFlow(:final currentSegmentType) => currentSegmentType,
+    TimerActivePausedFlow(:final currentSegmentType) => currentSegmentType,
+    _ => null,
+  };
+  final completedFocusCount = switch (active) {
+    TimerActiveRunningFlow(:final completedFocusCount) => completedFocusCount,
+    TimerActivePausedFlow(:final completedFocusCount) => completedFocusCount,
+    _ => 0,
+  };
+  if (mode != TimerMode.pomodoro || totalFocusInCycle <= 0) {
     return null;
   }
-  final current = view.currentSegmentType == SegmentType.focus
-      ? view.completedFocusCount + 1
-      : view.completedFocusCount.clamp(1, view.totalFocusInCycle);
-  return '$current/${view.totalFocusInCycle}';
+  final current = currentSegmentType == SegmentType.focus
+      ? completedFocusCount + 1
+      : completedFocusCount.clamp(1, totalFocusInCycle);
+  return '$current/$totalFocusInCycle';
 }
 
 /// Per-second display only; keeps [TimerActiveBody] chrome off the tick path.
@@ -146,15 +199,40 @@ class LiveTimerDisplayRing extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final view = ref.watch(timerViewStateProvider).valueOrNull;
-    if (view == null) {
+    final flow = ref.watch(timerFlowStateProvider).valueOrNull;
+    final active = switch (flow) {
+      TimerActiveRunningFlow() => flow,
+      TimerActivePausedFlow() => flow,
+      _ => null,
+    };
+    if (active == null) {
       return const SizedBox(width: 220, height: 220);
     }
+    final displaySec = switch (active) {
+      TimerActiveRunningFlow(:final displaySec) => displaySec,
+      TimerActivePausedFlow(:final displaySec) => displaySec,
+      _ => 0,
+    };
+    final isCountdown = switch (active) {
+      TimerActiveRunningFlow(:final isCountdown) => isCountdown,
+      TimerActivePausedFlow(:final isCountdown) => isCountdown,
+      _ => true,
+    };
+    final plannedSec = switch (active) {
+      TimerActiveRunningFlow(:final currentPlannedSec) => currentPlannedSec,
+      TimerActivePausedFlow(:final currentPlannedSec) => currentPlannedSec,
+      _ => null,
+    };
+    final segmentType = switch (active) {
+      TimerActiveRunningFlow(:final currentSegmentType) => currentSegmentType,
+      TimerActivePausedFlow(:final currentSegmentType) => currentSegmentType,
+      _ => SegmentType.focus,
+    };
     return TimerDisplayRing(
-      displaySec: view.displaySec,
-      isCountdown: view.isCountdown,
-      plannedSec: view.currentPlannedSec,
-      segmentType: view.currentSegmentType ?? SegmentType.focus,
+      displaySec: displaySec,
+      isCountdown: isCountdown,
+      plannedSec: plannedSec,
+      segmentType: segmentType ?? SegmentType.focus,
     );
   }
 }
@@ -164,9 +242,15 @@ class LiveSlideToStop extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final view = ref.watch(timerViewStateProvider).valueOrNull;
+    final flow = ref.watch(timerFlowStateProvider).valueOrNull;
+    final grace = switch (flow) {
+      TimerActiveRunningFlow(:final earlyStopGraceRemainingSec) =>
+        earlyStopGraceRemainingSec,
+      TimerActivePausedFlow(:final earlyStopGraceRemainingSec) =>
+        earlyStopGraceRemainingSec,
+      _ => 0,
+    };
     final l10n = context.l10n;
-    final grace = view?.earlyStopGraceRemainingSec ?? 0;
     return SlideToStop(
       idleLabel: grace > 0
           ? l10n.stopWithGraceSeconds(grace).toUpperCase()

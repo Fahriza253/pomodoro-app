@@ -1,4 +1,6 @@
 import 'package:pomodoro_app/application/tag/tag_use_cases.dart';
+import 'package:pomodoro_app/application/timer/session_runtime_context.dart';
+import 'package:pomodoro_app/application/timer/timer_occupancy.dart';
 import 'package:pomodoro_app/data/repositories/session_repository.dart';
 import 'package:pomodoro_app/data/repositories/tag_repository.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
@@ -24,7 +26,14 @@ void main() {
       seededGeneralId = await generalTagId(db);
       tags = DriftTagRepository(db);
       sessions = DriftSessionRepository(db);
-      useCases = TagUseCases(tagRepository: tags, sessionRepository: sessions);
+      useCases = TagUseCases(
+        tagRepository: tags,
+        timerOccupancy: TimerOccupancy(
+          context: SessionRuntimeContext(),
+          currentPhase: () => EnginePhase.idle,
+          sessionRepository: sessions,
+        ),
+      );
     });
 
     test('createTag returns tag on valid input', () async {
@@ -67,6 +76,31 @@ void main() {
       );
 
       final result = await useCases.updateTag(
+        UpdateTagInput(
+          id: seededGeneralId,
+          name: 'General Renamed',
+          pomodoro: TagModeConfigPomodoro.defaults(),
+          flexible: TagModeConfigFlexible.defaults(),
+        ),
+      );
+
+      expect(result.isErr, isTrue);
+      expect(result.error!.code, 'TAG_EDIT_BLOCKED_ACTIVE');
+    });
+
+    test('updateTag blocked when timer occupied in memory only', () async {
+      final context = SessionRuntimeContext()..sessionId = 'in-memory-only';
+      final inMemoryOccupancy = TimerOccupancy(
+        context: context,
+        currentPhase: () => EnginePhase.idle,
+        sessionRepository: sessions,
+      );
+      final blocked = TagUseCases(
+        tagRepository: tags,
+        timerOccupancy: inMemoryOccupancy,
+      );
+
+      final result = await blocked.updateTag(
         UpdateTagInput(
           id: seededGeneralId,
           name: 'General Renamed',

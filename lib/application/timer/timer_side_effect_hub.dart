@@ -1,8 +1,7 @@
 import 'package:pomodoro_app/application/timer/alert_modality.dart';
 import 'package:pomodoro_app/application/timer/immediate_event_delivery.dart';
 import 'package:pomodoro_app/application/timer/notification_strings.dart';
-import 'package:pomodoro_app/application/timer/segment_end_copy.dart';
-import 'package:pomodoro_app/application/timer/segment_end_semantics.dart';
+import 'package:pomodoro_app/application/timer/segment_boundary_description.dart';
 import 'package:pomodoro_app/application/timer/segment_end_delivery.dart';
 import 'package:pomodoro_app/application/timer/side_effect_context.dart';
 import 'package:pomodoro_app/data/repositories/settings_repository.dart';
@@ -236,14 +235,7 @@ class TimerSideEffectHub {
     if (semantics == null) {
       return false;
     }
-    final endCopy = SegmentEndCopy.build(
-      strings: copy,
-      finished: semantics.finishedType,
-      next: semantics.nextType,
-      completedCount: semantics.completedCount,
-      totalCount: semantics.totalCount,
-      sessionComplete: semantics.sessionComplete,
-    );
+    final endCopy = semantics.endCopy(copy);
     final plan = _planFor(settings, foreground: false);
     await _notificationAdapter.showAlert(
       title: endCopy.title,
@@ -406,14 +398,7 @@ class TimerSideEffectHub {
     if (semantics == null) {
       return;
     }
-    final endCopy = SegmentEndCopy.build(
-      strings: copy,
-      finished: semantics.finishedType,
-      next: semantics.nextType,
-      completedCount: semantics.completedCount,
-      totalCount: semantics.totalCount,
-      sessionComplete: semantics.sessionComplete,
-    );
+    final endCopy = semantics.endCopy(copy);
 
     final index = state.currentSegmentIndex;
     final scheduledId = _scheduledSegmentEndNotificationId(sessionId, index);

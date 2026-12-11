@@ -1,12 +1,11 @@
-import 'package:pomodoro_app/application/timer/segment_end_semantics.dart';
+import 'package:pomodoro_app/application/timer/segment_boundary_description.dart';
 import 'package:pomodoro_app/application/timer/timer_flow_state.dart';
-import 'package:pomodoro_app/application/timer/timer_view_state.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/domain/timer/active_timer_state.dart';
 import 'package:pomodoro_app/domain/timer/early_stop_grace.dart';
 import 'package:pomodoro_app/domain/timer/models/timer_engine_state.dart';
 
-/// Inputs for projecting legacy view-state and explicit flow variants together.
+/// Inputs for projecting coordinator chrome into [TimerFlowState].
 final class TimerProjectionContext {
   const TimerProjectionContext({
     required this.engineState,
@@ -33,51 +32,6 @@ final class TimerProjectionContext {
   final ActiveTimerState? pendingRecovery;
   final int? preStartCountdown;
   final String? preStartTagId;
-}
-
-TimerViewState projectTimerViewState(TimerProjectionContext context) {
-  final state = context.engineState;
-
-  if (state.phase == EnginePhase.idle) {
-    return TimerViewState.idle(
-      showRecoveryPrompt: context.showRecoveryPrompt,
-      preStartCountdown: context.preStartCountdown,
-      tagId: context.preStartTagId,
-    );
-  }
-
-  final isCountdown = state.isPomodoro;
-  final displaySec = isCountdown
-      ? state.remainingSecAt(context.nowUtc)
-      : state.elapsedActiveSecAt(context.nowUtc);
-  final graceRemaining =
-      (state.phase == EnginePhase.running || state.phase == EnginePhase.paused)
-      ? earlyStopGraceRemainingSec(context.totalActiveSec)
-      : 0;
-
-  final endSummary = segmentEndSemanticsAtPrompt(state)?.pomodoroSummary;
-
-  return TimerViewState(
-    phase: state.phase,
-    mode: state.mode,
-    tagId: context.lifecycleTagId,
-    tagName: context.lifecycleTagName,
-    sessionId: context.lifecycleSessionId,
-    displaySec: displaySec,
-    isCountdown: isCountdown,
-    currentSegmentType: state.currentSegment?.type,
-    completedFocusCount: state.pomodoroFocusCount,
-    totalFocusInCycle: state.config?.sessionsBeforeLongBreak ?? 0,
-    completedCycleCount: state.isPomodoro ? state.pomodoroCyclesCompleted : null,
-    totalCycleTarget: state.isPomodoro ? state.pomodoroCyclesTarget : null,
-    showRecoveryPrompt: context.showRecoveryPrompt,
-    currentPlannedSec: state.currentSegment?.plannedSec,
-    earlyStopGraceRemainingSec: graceRemaining,
-    segmentEndFinishedType: endSummary?.finishedType,
-    segmentEndNextType: endSummary?.nextType,
-    segmentEndCompletedCount: endSummary?.completedCount,
-    segmentEndTotalCount: endSummary?.totalCount,
-  );
 }
 
 TimerFlowState projectTimerFlowState(TimerProjectionContext context) {

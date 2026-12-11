@@ -9,7 +9,6 @@ import 'package:pomodoro_app/application/timer/timer_flow_state.dart';
 import 'package:pomodoro_app/application/timer/session_lifecycle.dart';
 import 'package:pomodoro_app/application/timer/side_effect_context.dart';
 import 'package:pomodoro_app/application/timer/timer_side_effect_hub.dart';
-import 'package:pomodoro_app/application/timer/timer_view_state.dart';
 import 'package:pomodoro_app/data/repositories/settings_repository.dart';
 import 'package:pomodoro_app/domain/common/app_error.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
@@ -38,7 +37,7 @@ class TimerCoordinator {
     _focusSubscription = _focusAdapter.watchViolations().listen((_) {
       unawaited(_handleFocusViolation());
     });
-    _emitViewState();
+    _emitFlowState();
   }
 
   final SessionLifecycle _lifecycle;
@@ -47,7 +46,6 @@ class TimerCoordinator {
   final ClockAdapter _clock;
   final TimerSideEffectHub _hub;
 
-  final _viewStateController = StreamController<TimerViewState>.broadcast();
   final _flowStateController = StreamController<TimerFlowState>.broadcast();
   late final StreamSubscription<FocusViolation> _focusSubscription;
 
@@ -65,9 +63,6 @@ class TimerCoordinator {
   /// Set when user opens the app from a segment-end push; consumed once.
   bool _suppressNextSegmentAlert = false;
 
-  Stream<TimerViewState> get viewState => _viewStateController.stream;
-  TimerViewState get currentViewState => _buildViewState();
-
   Stream<TimerFlowState> get flowState => _flowStateController.stream;
   TimerFlowState get currentFlowState => _buildFlowState();
 
@@ -82,13 +77,13 @@ class TimerCoordinator {
   void setRecoveryOffer(ActiveTimerState state) {
     _pendingRecovery = state;
     _showRecoveryPrompt = true;
-    _emitViewState();
+    _emitFlowState();
   }
 
   void clearRecoveryPrompt() {
     _showRecoveryPrompt = false;
     _pendingRecovery = null;
-    _emitViewState();
+    _emitFlowState();
   }
 
   /// Pomodoro UC-01: optional 3-2-1 countdown then [startPomodoro].
@@ -128,7 +123,7 @@ class TimerCoordinator {
     _preStartCountdown = 3;
     _isLaunchingAfterPreStart = false;
     _startPreStartTimer();
-    _emitViewState();
+    _emitFlowState();
     return ok();
   }
 
@@ -137,7 +132,7 @@ class TimerCoordinator {
       return;
     }
     _clearPreStart();
-    _emitViewState();
+    _emitFlowState();
   }
 
   Future<AppResult<void>> skipPreStartAndLaunch() async {
@@ -156,13 +151,13 @@ class TimerCoordinator {
     _clearPreStart();
     final result = await _lifecycle.startPomodoro(tagId);
     await _syncSideEffects(result);
-    _emitViewState();
+    _emitFlowState();
   });
 
   Future<AppResult<void>> startFlexible(String tagId) => _runAsync(() async {
     final result = await _lifecycle.startFlexible(tagId);
     await _syncSideEffects(result);
-    _emitViewState();
+    _emitFlowState();
   });
 
   Future<AppResult<void>> pause() => _runAsync(() async {
@@ -188,7 +183,7 @@ class TimerCoordinator {
       final result = await _lifecycle.stop();
       if (result.sessionId == null) {
         await _hub.onIdle();
-        _emitViewState();
+        _emitFlowState();
         return;
       }
       // Stop is always a foreground action — in-app tone only (OS notification
@@ -201,7 +196,7 @@ class TimerCoordinator {
         body: copy.sessionStoppedBody,
         osNotification: false,
       );
-      _emitViewState();
+      _emitFlowState();
     });
   }
 
@@ -232,7 +227,7 @@ class TimerCoordinator {
     if (result.before.phase != EnginePhase.idle) {
       await _hub.onIdle();
     }
-    _emitViewState();
+    _emitFlowState();
   });
 
   /// After auto-saved session complete: start a new session with the same tag.
@@ -242,7 +237,7 @@ class TimerCoordinator {
     }
     final result = await _lifecycle.restartSameTag();
     await _syncSideEffects(result);
-    _emitViewState();
+    _emitFlowState();
   });
 
   Future<AppResult<void>> resumeFromPersisted() => _runAsync(() async {
@@ -262,7 +257,7 @@ class TimerCoordinator {
   /// Foreground tick — persist only on phase/index change (BR-TIMER-025).
   Future<void> tick() async {
     final result = await _lifecycle.tick();
-    _emitViewState();
+    _emitFlowState();
 
     if (result.segmentBoundary.significant) {
       await _afterTransition(result);
@@ -301,7 +296,6 @@ class TimerCoordinator {
     _focusSubscription.cancel();
     // AlertSoundAdapter + SessionLifecycle lifecycles are owned by Riverpod
     // providers — do not dispose them here.
-    _viewStateController.close();
     _flowStateController.close();
   }
 
@@ -322,7 +316,7 @@ class TimerCoordinator {
       return;
     }
     _preStartCountdown = current - 1;
-    _emitViewState();
+    _emitFlowState();
   }
 
   Future<void> _launchAfterPreStart() async {
@@ -336,7 +330,7 @@ class TimerCoordinator {
     if (tagId == null) {
       _clearPreStart();
       _isLaunchingAfterPreStart = false;
-      _emitViewState();
+      _emitFlowState();
       return;
     }
     final result = await startPomodoro(tagId);
@@ -360,7 +354,7 @@ class TimerCoordinator {
       await _lifecycle.persistCompletedKeepUi();
     }
 
-    _emitViewState();
+    _emitFlowState();
     _maybeFireFlexibleReminder(result.after);
   }
 
@@ -415,7 +409,7 @@ class TimerCoordinator {
     try {
       final result = await _lifecycle.failForFocusViolation();
       await _hub.onFocusFailed(_sideEffectContext(result: result));
-      _emitViewState();
+      _emitFlowState();
     } on TimerTransitionError {
       // Ignore if phase changed concurrently.
     }
@@ -453,17 +447,12 @@ class TimerCoordinator {
     }
   }
 
-  void _emitViewState() {
-    if (_viewStateController.isClosed) {
+  void _emitFlowState() {
+    if (_flowStateController.isClosed) {
       return;
     }
-    final projection = _projectionContext();
-    _viewStateController.add(projectTimerViewState(projection));
-    _flowStateController.add(projectTimerFlowState(projection));
+    _flowStateController.add(projectTimerFlowState(_projectionContext()));
   }
-
-  TimerViewState _buildViewState() =>
-      projectTimerViewState(_projectionContext());
 
   TimerFlowState _buildFlowState() => projectTimerFlowState(_projectionContext());
 

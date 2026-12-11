@@ -1,13 +1,13 @@
 import 'dart:math';
 
 import 'package:pomodoro_app/application/timer/notification_strings.dart';
-import 'package:pomodoro_app/application/timer/segment_end_copy.dart';
-import 'package:pomodoro_app/application/timer/timer_view_state.dart';
+import 'package:pomodoro_app/application/timer/segment_boundary_description.dart';
+import 'package:pomodoro_app/application/timer/timer_flow_state.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/l10n/app_localizations.dart';
 import 'package:pomodoro_app/presentation/timer/timer_format.dart';
 
-/// Visit-scoped soft-complete presentation for [EnginePhase.sessionComplete].
+/// Visit-scoped soft-complete presentation for [TimerSessionCompleteFlow].
 ///
 /// Create once when soft-complete UI mounts; discard when leaving the phase.
 /// Holds the Pomodoro celebration body index for the visit.
@@ -22,11 +22,11 @@ final class SoftCompletePresentationIntent {
 
   /// Resolve paint model + coordinator wire targets.
   SoftCompleteScreen present({
-    required TimerViewState view,
+    required TimerSessionCompleteFlow flow,
     required AppLocalizations l10n,
     required String languageCode,
   }) {
-    if (view.mode == TimerMode.pomodoro) {
+    if (flow.mode == TimerMode.pomodoro) {
       return SoftCompleteCelebration(
         lottieAsset: lottieAsset,
         headline: l10n.sessionCompleteYouDidIt,
@@ -42,17 +42,12 @@ final class SoftCompletePresentationIntent {
       );
     }
 
-    final endCopy = view.hasSegmentEndSummary
-        ? SegmentEndCopy.build(
-            strings: NotificationStrings.forLanguage(languageCode),
-            finished: view.segmentEndFinishedType!,
-            next: view.segmentEndNextType,
-            completedCount: view.segmentEndCompletedCount!,
-            totalCount: view.segmentEndTotalCount!,
-            sessionComplete: true,
-          )
-        : null;
-    final duration = formatTimerSeconds(view.displaySec, forceHours: true);
+    final summary = flow.pomodoroSummary;
+    final endCopy = summary?.endCopy(
+      NotificationStrings.forLanguage(languageCode),
+      sessionComplete: true,
+    );
+    final duration = formatTimerSeconds(flow.displaySec, forceHours: true);
 
     return SoftCompleteSimple(
       headline: endCopy?.title ?? l10n.sessionCompleteTitle,

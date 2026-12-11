@@ -1,31 +1,31 @@
 # Pomodoro App
 
-An offline-first Pomodoro and Flexible timer for everyday focus work.
+Local-first focus timer: Pomodoro and Flexible sessions, tagged by context, with Statistic and Timeline.
 
-**Platform (v1.0):** Android is the supported release target. iOS builds exist, but Focus mode and background notifications are degraded there. Desktop and web are not first-class targets in this release.
+Android is the v1.0 release target. iOS builds run, but Focus mode and background notifications are weaker there. Desktop and web are not first-class targets in this release.
 
 ## Pillars
 
-| Pillar        | Role                                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Timer**     | **Pomodoro** (structured focus and rest cycles) and **Flexible** (open-ended sessions with interval reminders) |
-| **Tag**       | Context labels (Study, Work, Sport), each with its own timer presets per mode                                  |
-| **Statistic** | Session count and total duration, grouped by period                                                            |
-| **Timeline**  | Chronological session history, organized by date                                                               |
+| Pillar | Role |
+| --- | --- |
+| Timer | Pomodoro (structured focus and rest cycles) and Flexible (open-ended sessions with interval reminders) |
+| Tag | Context labels (Study, Work), each with its own timer presets per mode |
+| Statistic | Session count and total duration, grouped by period |
+| Timeline | Chronological session history, organized by date |
 
-## Highlights
+## Features
 
-- Dual mode: structured Pomodoro and open-ended Flexible timers in one app.
-- Tag-driven configuration: each activity context has its own presets instead of one global setting.
-- Focus mode: Strict, Whitelist, and Loose modes on Android reduce distractions.
-- Offline-first: the timer and data work locally, with no internet dependency.
+- Pomodoro and Flexible timers in one app.
+- Per-Tag presets instead of one global timer setting.
+- Focus mode on Android: Strict, Whitelist, and Loose.
+- Offline-first: the timer and stored data work without a network connection.
 
 ## Known limitations (v1.0)
 
 - Manual backfill of past sessions is not supported yet. See the [CHANGELOG](CHANGELOG.md).
 - iOS support is secondary and best-effort compared with Android.
 
-## Getting Started
+## Getting started
 
 For build and run instructions, see the [build guide](docs/HOW_TO.md).
 

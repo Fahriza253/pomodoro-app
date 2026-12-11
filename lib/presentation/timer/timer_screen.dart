@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pomodoro_app/app/timer_providers.dart';
 import 'package:pomodoro_app/application/timer/timer_flow_state.dart';
-import 'package:pomodoro_app/application/timer/timer_view_state.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/presentation/l10n/l10n_extensions.dart';
 import 'package:pomodoro_app/presentation/settings/alert_controls_section.dart';
@@ -58,37 +57,27 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   Widget build(BuildContext context) {
     ref.watch(timerDefaultTagProvider);
     final flowChromeAsync = ref.watch(timerFlowChromeProvider);
-    final chromeAsync = ref.watch(timerChromeProvider);
     final ui = ref.watch(timerUiProvider);
-
-    ref.listen<AsyncValue<TimerViewState>>(timerViewStateProvider, (
-      prev,
-      next,
-    ) {
-      final state = next.valueOrNull;
-      if (state == null) {
-        return;
-      }
-      _syncTickTimer(state);
-    });
 
     ref.listen<AsyncValue<TimerFlowState>>(timerFlowStateProvider, (
       prev,
       next,
     ) {
       final flow = next.valueOrNull;
+      if (flow == null) {
+        return;
+      }
+      _syncTickTimer(flow);
       if (flow is TimerRecoveryOfferFlow && !_recoveryDialogShown) {
         unawaited(_maybeShowRecoveryDialog(flow));
       }
     });
 
     final l10n = context.l10n;
-    final phase = chromeAsync.valueOrNull?.phase;
-    final softComplete = phase == EnginePhase.sessionComplete;
     final flowChrome = flowChromeAsync.valueOrNull;
+    final softComplete = flowChrome?.isSoftSessionComplete ?? false;
     final inPreStart = flowChrome is TimerPomodoroPreStartFlow;
-    final inActiveRun =
-        phase == EnginePhase.running || phase == EnginePhase.paused;
+    final inActiveRun = flowChrome?.isActiveRunOrPause ?? false;
     return PopScope(
       canPop: !softComplete && !inPreStart,
       onPopInvokedWithResult: (didPop, _) async {
@@ -118,7 +107,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                 icon: const Icon(PresentationPhosphorIcons.fadersHorizontal),
                 onPressed: () => showTimerStartSettingsSheet(context),
               ),
-            if (phase == EnginePhase.running)
+            if (flowChrome?.showsAlertControls ?? false)
               IconButton(
                 tooltip: l10n.alertControlsSheetTitle,
                 icon: const Icon(PresentationPhosphorIcons.bellRinging),
@@ -130,12 +119,8 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => Center(child: Text(l10n.timerLoadStateFailed)),
           data: (flow) {
-            final view = chromeAsync.valueOrNull;
-            if (view == null) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final body = _buildTimerBody(flow, view, ui);
-            final bodyKey = _timerBodyKey(flow, view);
+            final body = _buildTimerBody(flow, ui);
+            final bodyKey = _timerBodyKey(flow);
             return TimerStageSwitcher(
               stageKey: bodyKey,
               child: body,
@@ -146,26 +131,21 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     );
   }
 
-  String _timerBodyKey(TimerFlowState flow, TimerViewState view) {
-    if (flow is TimerPomodoroPreStartFlow) {
-      return 'pomodoro-prestart';
-    }
+  String _timerBodyKey(TimerFlowState flow) {
     return switch (flow) {
+      TimerPomodoroPreStartFlow() => 'pomodoro-prestart',
       TimerIdleSetupFlow() => 'idle',
       TimerRecoveryOfferFlow() => 'recovery',
-      _ => switch (view.phase) {
-        EnginePhase.running || EnginePhase.paused =>
-          view.mode == TimerMode.pomodoro ? 'pomodoro-run' : 'flex-active',
-        _ => view.phase.name,
-      },
+      TimerActiveRunningFlow(:final mode) =>
+        mode == TimerMode.pomodoro ? 'pomodoro-run' : 'flex-active',
+      TimerActivePausedFlow(:final mode) =>
+        mode == TimerMode.pomodoro ? 'pomodoro-run' : 'flex-active',
+      TimerSegmentCompleteFlow() => 'segmentComplete',
+      TimerSessionCompleteFlow() => 'sessionComplete',
     };
   }
 
-  Widget _buildTimerBody(
-    TimerFlowState flow,
-    TimerViewState view,
-    TimerUiState ui,
-  ) {
+  Widget _buildTimerBody(TimerFlowState flow, TimerUiState ui) {
     return switch (flow) {
       TimerIdleSetupFlow(:final actions) => TimerIdleBody(
         canStartSession: actions.canStartSession,
@@ -182,18 +162,15 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
           onSkip: actions.canSkip ? _skipPreStart : null,
         ),
       TimerRecoveryOfferFlow() => const TimerRecoveryOfferPlaceholder(),
-      _ => switch (view.phase) {
-        EnginePhase.running => TimerActiveBody(view: view, isPaused: false),
-        EnginePhase.paused => TimerActiveBody(view: view, isPaused: true),
-        EnginePhase.segmentComplete => TimerSegmentCompleteBody(view: view),
-        EnginePhase.sessionComplete => TimerSessionCompleteBody(view: view),
-        EnginePhase.idle => const TimerRecoveryOfferPlaceholder(),
-      },
+      TimerActiveRunningFlow() => const TimerActiveBody(isPaused: false),
+      TimerActivePausedFlow() => const TimerActiveBody(isPaused: true),
+      TimerSegmentCompleteFlow() => const TimerSegmentCompleteBody(),
+      TimerSessionCompleteFlow() => const TimerSessionCompleteBody(),
     };
   }
 
-  void _syncTickTimer(TimerViewState view) {
-    final shouldTick = view.phase == EnginePhase.running;
+  void _syncTickTimer(TimerFlowState flow) {
+    final shouldTick = flow.drivesDisplayTick;
     if (shouldTick && _tickTimer == null) {
       _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
         ref.read(timerCoordinatorProvider).tick();
@@ -251,8 +228,8 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     if (sessionId == null) {
       return;
     }
-    final view = ref.read(timerViewStateProvider).valueOrNull;
-    if (view?.sessionId != sessionId) {
+    final activeId = ref.read(timerFlowStateProvider).valueOrNull?.sessionId;
+    if (activeId != sessionId) {
       showTimerMessage(context, context.l10n.errorSessionNotActiveOrEnded);
     }
   }

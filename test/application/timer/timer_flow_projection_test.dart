@@ -189,25 +189,6 @@ void main() {
     });
   });
 
-  group('projectTimerViewState parity', () {
-    test('legacy view-state stays aligned for running session', () {
-      final engine = TimerEngineState(
-        phase: EnginePhase.running,
-        mode: TimerMode.pomodoro,
-        config: ConfigSnapshot.pomodoroDefaults(),
-        segments: const [focusPlan],
-        currentSegmentIndex: 0,
-        segmentStartedAtUtc: now,
-        sessionStartedAtUtc: now,
-      );
-      final context = baseContext(engineState: engine);
-      final view = projectTimerViewState(context);
-      expect(view.phase, EnginePhase.running);
-      expect(view.sessionId, 'session-1');
-      expect(view.tagId, 'tag-1');
-    });
-  });
-
   group('classifyTimerFlowChange', () {
     TimerActiveRunningFlow running({int displaySec = 100}) {
       return TimerActiveRunningFlow(

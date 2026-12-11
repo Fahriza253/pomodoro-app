@@ -1,6 +1,6 @@
 import 'package:pomodoro_app/domain/common/enums.dart';
 
-/// Explicit presentation flow variants for Timer (migration stage 1).
+/// Presentation flow variants for Timer at the application/presentation seam.
 ///
 /// [EnginePhase] describes runtime engine flow; [SessionStatus] describes the
 /// durable Session row when a Session exists. They are never merged here.
@@ -247,4 +247,36 @@ final class SessionCompleteActions {
 
   final bool canRestartSameTag;
   final bool canDismiss;
+}
+
+/// Read-only helpers for presentation, deep links, and tests.
+extension TimerFlowPresentation on TimerFlowState {
+  String? get sessionId => switch (this) {
+        TimerActiveRunningFlow(:final sessionId) => sessionId,
+        TimerActivePausedFlow(:final sessionId) => sessionId,
+        TimerSegmentCompleteFlow(:final sessionId) => sessionId,
+        TimerSessionCompleteFlow(:final sessionId) => sessionId,
+        TimerRecoveryOfferFlow(:final sessionId) => sessionId,
+        _ => null,
+      };
+
+  int? get currentPlannedSec => switch (this) {
+        TimerActiveRunningFlow(:final currentPlannedSec) => currentPlannedSec,
+        TimerActivePausedFlow(:final currentPlannedSec) => currentPlannedSec,
+        _ => null,
+      };
+
+  int? get preStartCountdownSeconds => switch (this) {
+        TimerPomodoroPreStartFlow(:final countdownSeconds) => countdownSeconds,
+        _ => null,
+      };
+
+  bool get drivesDisplayTick => this is TimerActiveRunningFlow;
+
+  bool get isSoftSessionComplete => this is TimerSessionCompleteFlow;
+
+  bool get showsAlertControls => this is TimerActiveRunningFlow;
+
+  bool get isActiveRunOrPause =>
+      this is TimerActiveRunningFlow || this is TimerActivePausedFlow;
 }

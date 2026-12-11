@@ -3,6 +3,7 @@ import 'package:pomodoro_app/app/providers.dart';
 import 'package:pomodoro_app/application/timer/recovery_check_result.dart';
 import 'package:pomodoro_app/application/timer/session_lifecycle.dart';
 import 'package:pomodoro_app/application/timer/session_recovery_service.dart';
+import 'package:pomodoro_app/application/timer/timer_occupancy.dart';
 import 'package:pomodoro_app/application/timer/session_segment_writer.dart';
 import 'package:pomodoro_app/application/timer/timer_coordinator.dart';
 import 'package:pomodoro_app/application/timer/timer_side_effect_hub.dart';
@@ -65,6 +66,10 @@ final sessionSegmentWriterProvider = Provider<SessionSegmentWriter>((ref) {
     sessionRepository: ref.watch(sessionRepositoryProvider),
     clock: ref.watch(clockAdapterProvider),
   );
+});
+
+final timerOccupancyProvider = Provider<TimerOccupancy>((ref) {
+  return ref.watch(sessionLifecycleProvider).occupancy;
 });
 
 final sessionLifecycleProvider = Provider<SessionLifecycle>((ref) {

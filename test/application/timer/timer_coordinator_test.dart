@@ -16,7 +16,9 @@ import 'package:fake_async/fake_async.dart';
 import 'package:test/test.dart';
 
 import '../../platform/notifications/recording_notification_adapter.dart';
+import 'timer_flow_test_helpers.dart';
 import 'timer_test_stack.dart';
+import 'package:pomodoro_app/application/timer/timer_flow_state.dart';
 
 /// Test double that can inject focus violations (Strict/Whitelist available).
 class ControllableFocusAdapter implements FocusAdapter {
@@ -92,18 +94,18 @@ void main() {
             preStartCountdown: true,
           );
           expect(begin.isOk, isTrue);
-          expect(coordinator.currentViewState.preStartCountdown, 3);
+          expect(coordinator.currentFlowState.preStartCountdownSeconds, 3);
           expect(coordinator.hasActiveSession, isFalse);
 
           async.elapse(const Duration(seconds: 1));
-          expect(coordinator.currentViewState.preStartCountdown, 2);
+          expect(coordinator.currentFlowState.preStartCountdownSeconds, 2);
           async.elapse(const Duration(seconds: 1));
-          expect(coordinator.currentViewState.preStartCountdown, 1);
+          expect(coordinator.currentFlowState.preStartCountdownSeconds, 1);
           async.elapse(const Duration(seconds: 1));
           async.flushMicrotasks();
-          expect(coordinator.currentViewState.phase, EnginePhase.running);
+          expect(enginePhaseForTest(coordinator.currentFlowState), EnginePhase.running);
           expect(coordinator.hasActiveSession, isTrue);
-          expect(coordinator.currentViewState.preStartCountdown, isNull);
+          expect(coordinator.currentFlowState.preStartCountdownSeconds, isNull);
         });
       });
 
@@ -111,13 +113,16 @@ void main() {
         coordinator.beginPomodoroStart(stack.tagId, preStartCountdown: true);
         final result = await coordinator.skipPreStartAndLaunch();
         expect(result.isOk, isTrue);
-        expect(coordinator.currentViewState.phase, EnginePhase.running);
+        expect(enginePhaseForTest(coordinator.currentFlowState), EnginePhase.running);
       });
 
       test('cancelPreStart returns to idle chrome', () {
         coordinator.beginPomodoroStart(stack.tagId, preStartCountdown: true);
         coordinator.cancelPreStart();
-        expect(coordinator.currentViewState.isPreStart, isFalse);
+        expect(
+          coordinator.currentFlowState is! TimerPomodoroPreStartFlow,
+          isTrue,
+        );
       });
     });
 
@@ -166,12 +171,12 @@ void main() {
       expect(start.isOk, isTrue);
 
       for (var i = 0; i < 40; i++) {
-        final phase = coordinator.currentViewState.phase;
+        final phase = enginePhaseForTest(coordinator.currentFlowState);
         if (phase == EnginePhase.sessionComplete) {
           return;
         }
         if (phase == EnginePhase.running) {
-          final planned = coordinator.currentViewState.currentPlannedSec!;
+          final planned = coordinator.currentFlowState.currentPlannedSec!;
           stack.clock.advanceSeconds(planned);
           await coordinator.tick();
           continue;
@@ -215,11 +220,14 @@ void main() {
       stack.dispose();
 
       fresh.coordinator.setRecoveryOffer(persisted!);
-      expect(fresh.coordinator.currentViewState.showRecoveryPrompt, isTrue);
+      expect(fresh.coordinator.currentFlowState is TimerRecoveryOfferFlow, isTrue);
       final resume = await fresh.coordinator.resumeFromPersisted();
       expect(resume.isOk, isTrue);
-      expect(fresh.coordinator.currentViewState.showRecoveryPrompt, isFalse);
-      expect(fresh.coordinator.currentViewState.phase, EnginePhase.paused);
+      expect(fresh.coordinator.currentFlowState is TimerRecoveryOfferFlow, isFalse);
+      expect(
+        enginePhaseForTest(fresh.coordinator.currentFlowState),
+        EnginePhase.paused,
+      );
     });
 
     test('completeFlexible auto-finalizes session as completed', () async {
@@ -229,13 +237,18 @@ void main() {
       final result = await coordinator.completeFlexible();
       expect(result.isOk, isTrue);
       expect(
-        coordinator.currentViewState.phase,
+        enginePhaseForTest(coordinator.currentFlowState),
         EnginePhase.sessionComplete,
       );
       expect(await stack.sessions.getActiveSession(), isNull);
       expect(await stack.activeState.get(), isNull);
       expect(coordinator.hasActiveSession, isFalse);
-      expect(coordinator.currentViewState.tagId, stack.tagId);
+      expect(coordinator.currentFlowState, isA<TimerSessionCompleteFlow>());
+      expect(
+        (coordinator.currentFlowState as TimerSessionCompleteFlow)
+            .durableSessionStatus,
+        SessionStatus.completed,
+      );
     });
 
     test(
@@ -247,7 +260,7 @@ void main() {
 
         final dismiss = await coordinator.dismissSessionComplete();
         expect(dismiss.isOk, isTrue);
-        expect(coordinator.currentViewState.phase, EnginePhase.idle);
+        expect(enginePhaseForTest(coordinator.currentFlowState), EnginePhase.idle);
         expect(coordinator.hasActiveSession, isFalse);
         expect(await stack.activeState.get(), isNull);
       },
@@ -260,7 +273,7 @@ void main() {
       final result = await coordinator.completeFlexible();
       expect(result.isOk, isTrue);
       expect(
-        coordinator.currentViewState.phase,
+        enginePhaseForTest(coordinator.currentFlowState),
         EnginePhase.sessionComplete,
       );
     });
@@ -268,7 +281,7 @@ void main() {
     test('dismissSessionComplete is ok when engine already idle', () async {
       final result = await coordinator.dismissSessionComplete();
       expect(result.isOk, isTrue);
-      expect(coordinator.currentViewState.phase, EnginePhase.idle);
+      expect(enginePhaseForTest(coordinator.currentFlowState), EnginePhase.idle);
     });
 
     test(
@@ -352,7 +365,7 @@ void main() {
         await coordinator.tick();
 
         expect(
-          coordinator.currentViewState.phase,
+          enginePhaseForTest(coordinator.currentFlowState),
           EnginePhase.segmentComplete,
         );
         expect(alertSounds.played, hasLength(1));
@@ -369,7 +382,7 @@ void main() {
       await coordinator.onLifecycleForeground();
 
       expect(
-        coordinator.currentViewState.phase,
+        enginePhaseForTest(coordinator.currentFlowState),
         EnginePhase.segmentComplete,
       );
       expect(alertSounds.played, isEmpty);
@@ -387,7 +400,7 @@ void main() {
         await coordinator.tick();
 
         expect(
-          coordinator.currentViewState.phase,
+          enginePhaseForTest(coordinator.currentFlowState),
           EnginePhase.segmentComplete,
         );
         expect(alertSounds.played, isEmpty);
@@ -403,7 +416,7 @@ void main() {
       await coordinator.onLifecycleForeground();
 
       expect(
-        coordinator.currentViewState.phase,
+        enginePhaseForTest(coordinator.currentFlowState),
         EnginePhase.segmentComplete,
       );
       expect(alertSounds.played, isEmpty);
@@ -416,13 +429,13 @@ void main() {
       await coordinator.onLifecycleBackground();
       stack.clock.advanceSeconds(10);
       await coordinator.onLifecycleForeground();
-      expect(coordinator.currentViewState.phase, EnginePhase.running);
+      expect(enginePhaseForTest(coordinator.currentFlowState), EnginePhase.running);
 
       stack.clock.advanceSeconds(20);
       await coordinator.tick();
 
       expect(
-        coordinator.currentViewState.phase,
+        enginePhaseForTest(coordinator.currentFlowState),
         EnginePhase.segmentComplete,
       );
       expect(alertSounds.played, hasLength(1));
@@ -439,7 +452,7 @@ void main() {
       await coordinator.onLifecycleForeground();
 
       expect(
-        coordinator.currentViewState.phase,
+        enginePhaseForTest(coordinator.currentFlowState),
         EnginePhase.segmentComplete,
       );
       expect(alertSounds.played, hasLength(1));
@@ -456,9 +469,9 @@ void main() {
       stack.clock.advanceSeconds(30);
       await coordinator.tick();
 
-      expect(coordinator.currentViewState.phase, EnginePhase.running);
+      expect(enginePhaseForTest(coordinator.currentFlowState), EnginePhase.running);
       expect(
-        coordinator.currentViewState.currentSegmentType,
+        segmentTypeForTest(coordinator.currentFlowState),
         SegmentType.shortRest,
       );
       expect(notifications.showAlertTitles, isEmpty);
@@ -574,7 +587,10 @@ void main() {
       expect(await focusStack.sessions.getActiveSession(), isNull);
       final finalized = await focusStack.sessions.getById(sessionId);
       expect(finalized!.status, SessionStatus.failed);
-      expect(focusStack.coordinator.currentViewState.phase, EnginePhase.idle);
+      expect(
+        enginePhaseForTest(focusStack.coordinator.currentFlowState),
+        EnginePhase.idle,
+      );
     });
 
     test(
@@ -583,11 +599,11 @@ void main() {
         await runToPomodoroSessionComplete();
 
         expect(
-          coordinator.currentViewState.phase,
+          enginePhaseForTest(coordinator.currentFlowState),
           EnginePhase.sessionComplete,
         );
         expect(coordinator.hasActiveSession, isTrue);
-        expect(coordinator.currentViewState.sessionId, isNotNull);
+        expect(coordinator.currentFlowState.sessionId, isNotNull);
       },
     );
 
@@ -595,14 +611,14 @@ void main() {
       'restartSameTag from sessionComplete returns running view-state',
       () async {
         await runToPomodoroSessionComplete();
-        final sessionId = coordinator.currentViewState.sessionId!;
+        final sessionId = coordinator.currentFlowState.sessionId!;
 
         final restarted = await coordinator.restartSameTag();
         expect(restarted.isOk, isTrue);
-        expect(coordinator.currentViewState.phase, EnginePhase.running);
-        expect(coordinator.currentViewState.mode, TimerMode.pomodoro);
+        expect(enginePhaseForTest(coordinator.currentFlowState), EnginePhase.running);
+        expect(modeForTest(coordinator.currentFlowState), TimerMode.pomodoro);
         expect(coordinator.hasActiveSession, isTrue);
-        expect(coordinator.currentViewState.sessionId, isNot(sessionId));
+        expect(coordinator.currentFlowState.sessionId, isNot(sessionId));
       },
     );
 
@@ -613,12 +629,12 @@ void main() {
 
         final done = await coordinator.dismissSessionComplete();
         expect(done.isOk, isTrue);
-        expect(coordinator.currentViewState.phase, EnginePhase.idle);
+        expect(enginePhaseForTest(coordinator.currentFlowState), EnginePhase.idle);
         expect(coordinator.hasActiveSession, isFalse);
 
         final next = await coordinator.startPomodoro(stack.tagId);
         expect(next.isOk, isTrue);
-        expect(coordinator.currentViewState.phase, EnginePhase.running);
+        expect(enginePhaseForTest(coordinator.currentFlowState), EnginePhase.running);
       },
     );
 

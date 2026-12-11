@@ -6,6 +6,7 @@ import 'package:pomodoro_app/app/app_bootstrap.dart';
 import 'package:pomodoro_app/app/providers.dart';
 import 'package:pomodoro_app/app/router.dart';
 import 'package:pomodoro_app/app/timer_providers.dart';
+import 'package:pomodoro_app/application/timer/timer_flow_state.dart';
 import 'package:pomodoro_app/application/bootstrap/bootstrap_gate.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/l10n/app_localizations.dart';
@@ -99,10 +100,8 @@ final notificationDeepLinkBootstrapProvider = Provider<void>((ref) {
       return;
     }
     if (NotificationDeepLink.isExit(uri)) {
-      final activeSessionId = ref
-          .read(timerCoordinatorProvider)
-          .currentViewState
-          .sessionId;
+      final activeSessionId =
+          ref.read(timerCoordinatorProvider).currentFlowState.sessionId;
       if (NotificationDeepLink.matchesActiveSession(uri, activeSessionId)) {
         unawaited(ref.read(timerCoordinatorProvider).stop(confirmed: true));
       }

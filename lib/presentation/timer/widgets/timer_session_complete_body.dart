@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pomodoro_app/app/timer_providers.dart';
-import 'package:pomodoro_app/application/timer/timer_view_state.dart';
+import 'package:pomodoro_app/application/timer/timer_flow_state.dart';
 import 'package:pomodoro_app/presentation/l10n/l10n_extensions.dart';
 import 'package:pomodoro_app/presentation/settings/settings_providers.dart';
 import 'package:pomodoro_app/presentation/timer/soft_complete_presentation_intent.dart';
 import 'package:pomodoro_app/presentation/timer/timer_actions.dart';
 import 'package:pomodoro_app/presentation/timer/timer_layout.dart';
+import 'package:pomodoro_app/presentation/timer/timer_providers.dart';
 import 'package:pomodoro_app/presentation/timer/widgets/session_complete_lottie.dart';
 
 class TimerSessionCompleteBody extends ConsumerStatefulWidget {
-  const TimerSessionCompleteBody({required this.view, super.key});
-
-  final TimerViewState view;
+  const TimerSessionCompleteBody({super.key});
 
   @override
   ConsumerState<TimerSessionCompleteBody> createState() =>
@@ -39,11 +38,16 @@ class _TimerSessionCompleteBodyState
 
   @override
   Widget build(BuildContext context) {
+    final flow = ref.watch(timerFlowChromeProvider).valueOrNull;
+    if (flow is! TimerSessionCompleteFlow) {
+      return const SizedBox.shrink();
+    }
+
     final language = ref
         .watch(appSettingsStreamProvider)
         .maybeWhen(data: (s) => s.language, orElse: () => 'en');
     final screen = _intent.present(
-      view: widget.view,
+      flow: flow,
       l10n: context.l10n,
       languageCode: language,
     );

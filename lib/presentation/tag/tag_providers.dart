@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pomodoro_app/app/providers.dart';
+import 'package:pomodoro_app/app/timer_providers.dart';
 import 'package:pomodoro_app/application/tag/tag_use_cases.dart';
 import 'package:pomodoro_app/domain/tag/debug_short_tag.dart';
 import 'package:pomodoro_app/domain/tag/tag.dart';
@@ -8,7 +9,7 @@ import 'package:pomodoro_app/domain/tag/tag_form_data.dart';
 final tagUseCasesProvider = Provider<TagUseCases>((ref) {
   return TagUseCases(
     tagRepository: ref.watch(tagRepositoryProvider),
-    sessionRepository: ref.watch(sessionRepositoryProvider),
+    timerOccupancy: ref.watch(timerOccupancyProvider),
   );
 });
 

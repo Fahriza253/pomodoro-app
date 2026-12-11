@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide EnginePhase;
 import 'package:pomodoro_app/app/app.dart';
 import 'package:pomodoro_app/app/providers.dart';
 import 'package:pomodoro_app/application/tag/tag_use_cases.dart';
+import 'package:pomodoro_app/application/timer/session_runtime_context.dart';
+import 'package:pomodoro_app/application/timer/timer_occupancy.dart';
+import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/data/database/app_database.dart';
 import 'package:pomodoro_app/data/database/database_connection.dart';
 import 'package:pomodoro_app/data/database/database_seeder.dart';
@@ -264,7 +267,11 @@ Future<void> _persistSelectedTagConfig(
   final tags = DriftTagRepository(db);
   final useCases = TagUseCases(
     tagRepository: tags,
-    sessionRepository: DriftSessionRepository(db),
+    timerOccupancy: TimerOccupancy(
+      context: SessionRuntimeContext(),
+      currentPhase: () => EnginePhase.idle,
+      sessionRepository: DriftSessionRepository(db),
+    ),
   );
   final tag = (await tags.listActiveOrdered()).single;
   final result = await useCases.updateTag(

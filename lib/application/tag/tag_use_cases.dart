@@ -1,4 +1,4 @@
-import 'package:pomodoro_app/data/repositories/session_repository.dart';
+import 'package:pomodoro_app/application/timer/timer_occupancy.dart';
 import 'package:pomodoro_app/data/repositories/tag_repository.dart';
 import 'package:pomodoro_app/domain/common/app_error.dart';
 import 'package:pomodoro_app/domain/common/result.dart';
@@ -12,12 +12,12 @@ import 'package:pomodoro_app/domain/tag/tag_inputs.dart';
 class TagUseCases {
   TagUseCases({
     required this._tagRepository,
-    required this._sessionRepository,
+    required this._timerOccupancy,
     TagConfigValidator? validator,
   }) : _validator = validator ?? const TagConfigValidator();
 
   final TagRepository _tagRepository;
-  final SessionRepository _sessionRepository;
+  final TimerOccupancy _timerOccupancy;
   final TagConfigValidator _validator;
 
   /// Tag management UI — never includes the debug QA Tag.
@@ -57,7 +57,7 @@ class TagUseCases {
   }
 
   Future<AppResult<Tag>> updateTag(UpdateTagInput input) async {
-    if (await _hasActiveSession()) {
+    if (await _timerOccupancy.isTimerOccupied()) {
       return err(
         const ConflictError(
           code: 'TAG_EDIT_BLOCKED_ACTIVE',
@@ -80,7 +80,7 @@ class TagUseCases {
   }
 
   Future<AppResult<void>> deleteTag(String id) async {
-    if (await _hasActiveSession()) {
+    if (await _timerOccupancy.isTimerOccupied()) {
       return err(
         const ConflictError(
           code: 'TAG_EDIT_BLOCKED_ACTIVE',
@@ -104,11 +104,6 @@ class TagUseCases {
     } on AppError catch (e) {
       return err(e);
     }
-  }
-
-  Future<bool> _hasActiveSession() async {
-    final active = await _sessionRepository.getActiveSession();
-    return active != null;
   }
 
   ValidationError _validationError(ValidationResult result) {

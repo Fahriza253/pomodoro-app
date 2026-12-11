@@ -9,6 +9,7 @@ import 'package:test/test.dart';
 
 import '../../platform/notifications/recording_notification_adapter.dart';
 import 'timer_coordinator_regression_harness.dart';
+import 'timer_flow_test_helpers.dart';
 import 'timer_test_stack.dart';
 
 void main() {
@@ -30,7 +31,7 @@ void main() {
     group('presentation flow phases', () {
       test('idle setup exposes idle phase without active session', () async {
         final obs = await harness.observe();
-        expect(obs.view.phase, EnginePhase.idle);
+        expect(enginePhaseForTest(obs.flow), EnginePhase.idle);
         expect(obs.hasActiveSession, isFalse);
         expect(obs.activeEnginePhase, isNull);
         expect(await stack.sessions.getActiveSession(), isNull);
@@ -43,14 +44,14 @@ void main() {
             preStartCountdown: true,
           );
           expect(begin.isOk, isTrue);
-          expect(harness.view().preStartCountdown, 3);
-          expect(harness.view().phase, EnginePhase.idle);
+          expect(harness.flow().preStartCountdownSeconds, 3);
+          expect(enginePhaseForTest(harness.flow()), EnginePhase.idle);
           expect(coordinator.hasActiveSession, isFalse);
 
           async.elapse(const Duration(seconds: 3));
           async.flushMicrotasks();
-          expect(harness.view().phase, EnginePhase.running);
-          expect(harness.view().preStartCountdown, isNull);
+          expect(enginePhaseForTest(harness.flow()), EnginePhase.running);
+          expect(harness.flow().preStartCountdownSeconds, isNull);
           expect(coordinator.hasActiveSession, isTrue);
         });
       });
@@ -60,9 +61,9 @@ void main() {
         expect(result.isOk, isTrue);
 
         final obs = await harness.observe();
-        expect(obs.view.phase, EnginePhase.running);
-        expect(obs.view.mode, TimerMode.flexible);
-        expect(obs.view.isCountdown, isFalse);
+        expect(enginePhaseForTest(obs.flow), EnginePhase.running);
+        expect(modeForTest(obs.flow), TimerMode.flexible);
+        expect(isCountdownForTest(obs.flow), isFalse);
         expect(obs.sessionStatus, SessionStatus.active);
         expect(obs.activeEnginePhase, EnginePhase.running);
         expect(coordinator.currentFlowState, isA<TimerActiveRunningFlow>());
@@ -73,11 +74,11 @@ void main() {
 
         final paused = await coordinator.pause();
         expect(paused.isOk, isTrue);
-        expect(harness.view().phase, EnginePhase.paused);
+        expect(enginePhaseForTest(harness.flow()), EnginePhase.paused);
 
         final resumed = await coordinator.resume();
         expect(resumed.isOk, isTrue);
-        expect(harness.view().phase, EnginePhase.running);
+        expect(enginePhaseForTest(harness.flow()), EnginePhase.running);
       });
 
       test('segment complete exposes segment-end summary on view-state', () async {
@@ -85,19 +86,19 @@ void main() {
         await coordinator.startPomodoro(stack.tagId);
         await harness.elapseCurrentRunningSegment();
 
-        expect(harness.view().phase, EnginePhase.segmentComplete);
-        expect(harness.view().hasSegmentEndSummary, isTrue);
-        expect(harness.view().segmentEndFinishedType, SegmentType.focus);
+        expect(enginePhaseForTest(harness.flow()), EnginePhase.segmentComplete);
+        expect(hasSegmentEndSummaryForTest(harness.flow()), isTrue);
+        expect(segmentEndFinishedTypeForTest(harness.flow()), SegmentType.focus);
       });
 
       test('Pomodoro session complete keeps soft-complete session active', () async {
         await harness.drivePomodoroToSessionComplete();
 
         final obs = await harness.observe();
-        expect(obs.view.phase, EnginePhase.sessionComplete);
+        expect(enginePhaseForTest(obs.flow), EnginePhase.sessionComplete);
         expect(obs.hasActiveSession, isTrue);
         expect(obs.sessionStatus, SessionStatus.active);
-        expect(obs.view.sessionId, isNotNull);
+        expect(obs.flow.sessionId, isNotNull);
       });
     });
 
@@ -106,13 +107,13 @@ void main() {
         await harness.configureShortPomodoroTag();
         await coordinator.startPomodoro(stack.tagId);
         await harness.elapseCurrentRunningSegment();
-        expect(harness.view().phase, EnginePhase.segmentComplete);
+        expect(enginePhaseForTest(harness.flow()), EnginePhase.segmentComplete);
 
         final advanced = await coordinator.advanceSegment();
         expect(advanced.isOk, isTrue);
-        expect(harness.view().phase, EnginePhase.running);
+        expect(enginePhaseForTest(harness.flow()), EnginePhase.running);
         expect(
-          harness.view().currentSegmentType,
+          segmentTypeForTest(harness.flow()),
           SegmentType.shortRest,
         );
       });
@@ -122,9 +123,9 @@ void main() {
         await coordinator.startPomodoro(stack.tagId);
         await harness.elapseCurrentRunningSegment();
 
-        expect(harness.view().phase, EnginePhase.running);
+        expect(enginePhaseForTest(harness.flow()), EnginePhase.running);
         expect(
-          harness.view().currentSegmentType,
+          segmentTypeForTest(harness.flow()),
           SegmentType.shortRest,
         );
       });
@@ -133,12 +134,12 @@ void main() {
         await harness.configureShortPomodoroTag();
         await coordinator.startPomodoro(stack.tagId);
         await harness.elapseCurrentRunningSegment();
-        expect(harness.view().phase, EnginePhase.segmentComplete);
+        expect(enginePhaseForTest(harness.flow()), EnginePhase.segmentComplete);
 
         final skipped = await coordinator.skipBreak();
         expect(skipped.isOk, isTrue);
-        expect(harness.view().phase, EnginePhase.running);
-        expect(harness.view().currentSegmentType, SegmentType.focus);
+        expect(enginePhaseForTest(harness.flow()), EnginePhase.running);
+        expect(segmentTypeForTest(harness.flow()), SegmentType.focus);
 
         final session = await stack.sessions.getActiveSession();
         final segments = await stack.sessions.getSegmentsBySessionId(session!.id);
@@ -154,7 +155,7 @@ void main() {
 
         final done = await coordinator.completeFlexible();
         expect(done.isOk, isTrue);
-        expect(harness.view().phase, EnginePhase.sessionComplete);
+        expect(enginePhaseForTest(harness.flow()), EnginePhase.sessionComplete);
         expect(await stack.sessions.getActiveSession(), isNull);
 
         await coordinator.dismissSessionComplete();
@@ -171,7 +172,7 @@ void main() {
 
         final stopped = await coordinator.stop(confirmed: true);
         expect(stopped.isOk, isTrue);
-        expect(harness.view().phase, EnginePhase.idle);
+        expect(enginePhaseForTest(harness.flow()), EnginePhase.idle);
         expect(await stack.sessions.getActiveSession(), isNull);
 
         final finalized = await stack.sessions.getById(sessionId);
@@ -185,7 +186,7 @@ void main() {
 
         final stopped = await coordinator.stop(confirmed: true);
         expect(stopped.isOk, isTrue);
-        expect(harness.view().phase, EnginePhase.idle);
+        expect(enginePhaseForTest(harness.flow()), EnginePhase.idle);
         expect(await stack.sessions.getById(sessionId), isNull);
         expect(await stack.activeState.get(), isNull);
       });
@@ -207,7 +208,7 @@ void main() {
         await Future<void>.delayed(Duration.zero);
 
         final obs = await focusHarness.observe(sessionId: sessionId);
-        expect(obs.view.phase, EnginePhase.idle);
+        expect(enginePhaseForTest(obs.flow), EnginePhase.idle);
         expect(obs.sessionStatus, SessionStatus.failed);
         expect(await focusStack.sessions.getActiveSession(), isNull);
       });
@@ -223,7 +224,7 @@ void main() {
 
         final after = (await stack.activeState.get())!.lastPersistedAtUtcMs;
         expect(after, before);
-        expect(harness.view().phase, EnginePhase.running);
+        expect(enginePhaseForTest(harness.flow()), EnginePhase.running);
       });
 
       test('pause transition updates persisted phase', () async {
@@ -243,7 +244,7 @@ void main() {
         await coordinator.startPomodoro(stack.tagId);
         stack.clock.advanceSeconds(15);
         await coordinator.pause();
-        final remainingAtPause = harness.view().displaySec;
+        final remainingAtPause = displaySecForTest(harness.flow());
 
         stack.clock.advance(const Duration(minutes: 20));
         await coordinator.onLifecycleBackground();
@@ -266,12 +267,12 @@ void main() {
 
         final freshHarness = TimerCoordinatorRegressionHarness(fresh);
         freshHarness.offerRecovery(persisted!);
-        expect(freshHarness.view().showRecoveryPrompt, isTrue);
+        expect(showRecoveryPromptForTest(freshHarness.flow()), isTrue);
 
         final resume = await fresh.coordinator.resumeFromPersisted();
         expect(resume.isOk, isTrue);
-        expect(freshHarness.view().showRecoveryPrompt, isFalse);
-        expect(freshHarness.view().phase, EnginePhase.paused);
+        expect(showRecoveryPromptForTest(freshHarness.flow()), isFalse);
+        expect(enginePhaseForTest(freshHarness.flow()), EnginePhase.paused);
         expect(fresh.coordinator.hasActiveSession, isTrue);
       });
 
@@ -290,8 +291,8 @@ void main() {
 
         final declined = await fresh.coordinator.declineRecovery();
         expect(declined.isOk, isTrue);
-        expect(freshHarness.view().phase, EnginePhase.idle);
-        expect(freshHarness.view().showRecoveryPrompt, isFalse);
+        expect(enginePhaseForTest(freshHarness.flow()), EnginePhase.idle);
+        expect(showRecoveryPromptForTest(freshHarness.flow()), isFalse);
         expect(await fresh.sessions.getActiveSession(), isNull);
         expect(await fresh.activeState.get(), isNull);
         expect(
@@ -317,11 +318,11 @@ void main() {
 
           final resume = await fresh.coordinator.resumeFromPersisted();
           expect(resume.isOk, isTrue);
-          expect(freshHarness.view().phase, EnginePhase.segmentComplete);
+          expect(enginePhaseForTest(freshHarness.flow()), EnginePhase.segmentComplete);
 
           await fresh.coordinator.tick();
-          expect(freshHarness.view().phase, EnginePhase.segmentComplete);
-          expect(freshHarness.view().hasSegmentEndSummary, isTrue);
+          expect(enginePhaseForTest(freshHarness.flow()), EnginePhase.segmentComplete);
+          expect(hasSegmentEndSummaryForTest(freshHarness.flow()), isTrue);
         },
       );
 
@@ -335,16 +336,16 @@ void main() {
           stack.clock.advanceSeconds(30);
           await coordinator.onLifecycleForeground();
 
-          expect(harness.view().phase, EnginePhase.segmentComplete);
+          expect(enginePhaseForTest(harness.flow()), EnginePhase.segmentComplete);
           final notifications = stack.notifications as RecordingNotificationAdapter;
           expect(notifications.showAlertTitles, isEmpty);
         },
       );
     });
 
-    group('observable view-state stream', () {
-      test('phase transitions emit on viewState stream', () async {
-        final phases = await harness.captureViewPhases(() async {
+    group('observable flow-state stream', () {
+      test('phase transitions emit on flowState stream', () async {
+        final phases = await harness.captureFlowPhases(() async {
           await coordinator.startPomodoro(stack.tagId);
           await coordinator.pause();
         });

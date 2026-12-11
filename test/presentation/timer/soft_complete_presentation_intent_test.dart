@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart' hide EnginePhase;
-import 'package:pomodoro_app/application/timer/timer_view_state.dart';
+import 'package:pomodoro_app/application/timer/timer_flow_state.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/l10n/app_localizations_en.dart';
 import 'package:pomodoro_app/l10n/app_localizations_id.dart';
@@ -21,22 +21,30 @@ class _FixedRandom implements Random {
   double nextDouble() => throw UnimplementedError();
 }
 
+TimerSessionCompleteFlow pomodoroCompleteFlow() => const TimerSessionCompleteFlow(
+      mode: TimerMode.pomodoro,
+      durableSessionStatus: SessionStatus.active,
+      tagId: 'tag-1',
+      tagName: 'General',
+      sessionId: 'session-1',
+      displaySec: 0,
+      isCountdown: true,
+      pomodoroSummary: null,
+      actions: SessionCompleteActions(
+        canRestartSameTag: true,
+        canDismiss: true,
+      ),
+    );
+
 void main() {
   final en = AppLocalizationsEn();
-
-  TimerViewState pomodoroView() => const TimerViewState(
-        phase: EnginePhase.sessionComplete,
-        mode: TimerMode.pomodoro,
-        displaySec: 0,
-        isCountdown: true,
-      );
 
   group('SoftCompletePresentationIntent', () {
     test('Pomodoro present returns celebration with held body and wire targets',
         () {
       final intent = SoftCompletePresentationIntent(random: _FixedRandom(0));
       final screen = intent.present(
-        view: pomodoroView(),
+        flow: pomodoroCompleteFlow(),
         l10n: en,
         languageCode: 'en',
       );
@@ -64,12 +72,12 @@ void main() {
     test('Pomodoro body index is held across present calls', () {
       final intent = SoftCompletePresentationIntent(random: _FixedRandom(1));
       final first = intent.present(
-        view: pomodoroView(),
+        flow: pomodoroCompleteFlow(),
         l10n: en,
         languageCode: 'en',
       ) as SoftCompleteCelebration;
       final second = intent.present(
-        view: pomodoroView(),
+        flow: pomodoroCompleteFlow(),
         l10n: en,
         languageCode: 'en',
       ) as SoftCompleteCelebration;
@@ -85,7 +93,11 @@ void main() {
         (2, 'Great job! Keep your rhythm or rest first?'),
       ]) {
         final screen = SoftCompletePresentationIntent(random: _FixedRandom(index))
-            .present(view: pomodoroView(), l10n: en, languageCode: 'en')
+            .present(
+              flow: pomodoroCompleteFlow(),
+              l10n: en,
+              languageCode: 'en',
+            )
             as SoftCompleteCelebration;
         expect(screen.body, expected);
       }
@@ -95,7 +107,7 @@ void main() {
       final id = AppLocalizationsId();
       SoftCompleteCelebration celebrate(int index) =>
           SoftCompletePresentationIntent(random: _FixedRandom(index)).present(
-            view: pomodoroView(),
+            flow: pomodoroCompleteFlow(),
             l10n: id,
             languageCode: 'id',
           ) as SoftCompleteCelebration;
@@ -116,17 +128,27 @@ void main() {
     });
 
     test('Flexible present returns simple chrome with segment summary', () {
-      final view = TimerViewState(
-        phase: EnginePhase.sessionComplete,
+      final flow = TimerSessionCompleteFlow(
         mode: TimerMode.flexible,
+        durableSessionStatus: SessionStatus.completed,
+        tagId: 'tag-1',
+        tagName: 'General',
+        sessionId: 'session-1',
         displaySec: 3661,
         isCountdown: false,
-        segmentEndFinishedType: SegmentType.flexible,
-        segmentEndCompletedCount: 1,
-        segmentEndTotalCount: 1,
+        pomodoroSummary: (
+          finishedType: SegmentType.flexible,
+          nextType: null,
+          completedCount: 1,
+          totalCount: 1,
+        ),
+        actions: const SessionCompleteActions(
+          canRestartSameTag: true,
+          canDismiss: true,
+        ),
       );
       final screen = SoftCompletePresentationIntent().present(
-        view: view,
+        flow: flow,
         l10n: en,
         languageCode: 'en',
       );
@@ -147,14 +169,22 @@ void main() {
     });
 
     test('Flexible without segment summary falls back on title', () {
-      final view = const TimerViewState(
-        phase: EnginePhase.sessionComplete,
+      const flow = TimerSessionCompleteFlow(
         mode: TimerMode.flexible,
+        durableSessionStatus: SessionStatus.completed,
+        tagId: 'tag-1',
+        tagName: 'General',
+        sessionId: 'session-1',
         displaySec: 60,
         isCountdown: false,
+        pomodoroSummary: null,
+        actions: SessionCompleteActions(
+          canRestartSameTag: true,
+          canDismiss: true,
+        ),
       );
       final simple = SoftCompletePresentationIntent().present(
-        view: view,
+        flow: flow,
         l10n: en,
         languageCode: 'en',
       ) as SoftCompleteSimple;

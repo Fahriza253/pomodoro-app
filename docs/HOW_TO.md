@@ -1,26 +1,24 @@
-# Application Build Guide
+# Build guide
 
-This page provides a complete guide to building the application in a local development environment. The primary target is **Android**. This guide also covers secondary targets, namely **Linux desktop** and the creation of an _installer_ for **Windows**.
-
-_Note: The iOS build configuration exists in the repository, but it is not covered in this document because it is not part of the primary local development workflow._
+Build and run the Pomodoro app on your machine. Android is the main target. This page also covers Linux desktop and building a Windows installer. The repo includes iOS project files; local iOS workflow is out of scope here.
 
 ## Prerequisites
 
-Before running commands in the terminal, ensure that the following components are available on your computer:
+You need:
 
-- **[Flutter SDK](https://docs.flutter.dev/get-started/install)** is installed, with a Dart SDK version that satisfies the constraints defined in the `pubspec.yaml` file.
-- **Android Studio** or the **Android SDK** is installed and configured.
-- **A physical device (phone)** or an **emulator** is ready to run the application.
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) with a Dart SDK that satisfies the constraints in `pubspec.yaml`
+- Android Studio or the Android SDK
+- A physical Android device or emulator
 
-Open a terminal in the _repository root_ (the main project directory), then verify your system setup by running:
+Open a terminal at the repository root and run:
 
 ```bash
 flutter doctor
 ```
 
-## Android: Build and Run
+## Android: build and run
 
-The following workflow is the most commonly used sequence for daily local development:
+Typical daily loop:
 
 ```bash
 flutter pub get
@@ -28,62 +26,56 @@ dart run build_runner build --delete-conflicting-outputs
 flutter run
 ```
 
-### Important Considerations
+- `flutter run` uses a connected device or active emulator. With more than one target, Flutter asks you to pick one.
+- `build_runner` runs code generation, including Drift.
+- Run `build_runner` again after database schema changes or any edit that needs codegen.
 
-- The `flutter run` command automatically detects connected physical devices or active emulators. If more than one device is available, Flutter prompts you to select one.
-- `build_runner` is used to run _code generation_, including code generation for the Drift database.
-- Run `build_runner` again whenever you make _schema changes_ to the database or any other code change that requires _code generation_.
+## Linux desktop
 
-## Linux Desktop
+Linux is a secondary target. OS notifications, keep-screen-on, and Focus mode are not available there. Alerts use the in-app alert tone only.
 
-Support for the Linux desktop target is secondary. At present, system features such as OS _notifications_, _keep-screen-on_, and _Focus monitoring_ are not supported. In-app notifications rely solely on the _alert tone_.
+### Audio dependencies
 
-### 1. Installing Audio Dependencies
-
-On Debian or Ubuntu, install the following audio dependencies so that the _alert tone_ can function:
+On Debian or Ubuntu, install GStreamer so alert tones can play:
 
 ```bash
 sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
 ```
 
-### 2. Build and Run
-
-Use the following commands to build and run the application:
+### Build and run
 
 ```bash
 flutter build linux --debug
 flutter run -d linux
 ```
 
-The database file is stored in the following directory: `~/.local/share/com.dpzstudio.pomodoro_app/pomodoro.sqlite`
+SQLite database path: `~/.local/share/com.dpzstudio.pomodoro_app/pomodoro.sqlite`
 
-## Windows Installer
+## Windows installer
 
-There are two methods for creating an _installer_ on the Windows platform:
+Two ways to produce an installer:
 
-1. **GitHub Actions (automated)**: uses the [Build Windows Release](https://www.google.com/search?q=../.github/workflows/windows-release.yml) workflow.
-2. **Local build**: runs the _packaging_ process on your own local computer for testing purposes.
+1. [Build Windows Release](../.github/workflows/windows-release.yml) on GitHub Actions
+2. Local packaging on a Windows PC (for testing)
 
-### Method 1: Automated Release via GitHub Actions
+### GitHub Actions
 
-This workflow produces an _unsigned_ _installer_ for the _current-user_ scope, compatible with Windows 10 or later.
+The workflow builds an unsigned per-user installer for Windows 10 or later.
 
-You **do not need to install the Visual C++ runtime** on the target computer, because the MSVC runtime DLLs for the release build are bundled directly with the executable (_app-local_).
+Target machines do not need a separate Visual C++ runtime install. Release builds ship MSVC runtime DLLs beside the executable (app-local).
 
-#### Steps to retrieve the release package
+1. Start the workflow from the GitHub Actions tab.
+2. Download the `windows-release` artifact.
+3. Extract the ZIP.
+4. Run `pomodoro_<version>_setup.exe`.
 
-1. Run the workflow from the **GitHub Actions** tab.
-2. Download the artifact named `windows-release`.
-3. Extract the downloaded ZIP file.
-4. Run the `pomodoro_<version>_setup.exe` file.
+The ZIP contains the installer, not a portable app directory. Artifacts are kept for 7 days.
 
-> **Note:** The ZIP file contains the _installer_ file, not a _portable app_ folder. Artifacts on GitHub Actions are retained for **7 days**.
+### Local Windows build
 
-### Method 2: Local Windows Build
+Install the [Flutter Windows toolchain](https://docs.flutter.dev/platform-integration/windows/setup) and [Inno Setup 6.3 or later (6.x)](https://jrsoftware.org/isdl.php).
 
-Make sure the [Flutter prerequisites for Windows](https://docs.flutter.dev/platform-integration/windows/setup) and [Inno Setup version 6.3 or later (6.x series)](https://jrsoftware.org/isdl.php) are installed.
-
-Run the following script in **PowerShell** from the _repository root_:
+From the repository root in PowerShell:
 
 ```powershell
 flutter pub get
@@ -97,47 +89,45 @@ flutter build windows --release
 if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed" }
 ```
 
-The final _installer_ is located in the following directory: `build/windows/installer/pomodoro_<version>_setup.exe`
+Installer output: `build/windows/installer/pomodoro_<version>_setup.exe`
 
-#### Version Format
+#### Version format
 
-The version number is derived from the _four-part Windows file version_. For example, version `1.2.0+3` in `pubspec.yaml` is converted to `1.2.0.3`, producing an _installer_ named `pomodoro_1.2.0.3_setup.exe`.
+The installer uses the four-part Windows file version from `pubspec.yaml`. For example, `1.2.0+3` becomes `1.2.0.3`, so the file is named `pomodoro_1.2.0.3_setup.exe`.
 
-The installer script ([release.iss](https://www.google.com/search?q=../windows/installer/release.iss)) packages the entire Release x64 _bundle_, including Flutter assets, _plugin libraries_, and the MSVC runtime _app-local_.
+[release.iss](../windows/installer/release.iss) packages the Release x64 bundle: Flutter assets, plugin libraries, and the app-local MSVC runtime.
 
-### Installer Behavior and Special Considerations
+### Installer behavior
 
-- **Installation location**: by default, the application is installed to `%LOCALAPPDATA%\Programs\Pomodoro` without requiring administrator access.
-- **Shortcuts and registration**: the installer automatically adds a shortcut to the Start Menu, provides an optional Desktop shortcut, and registers **Pomodoro** in the Windows _Installed Apps_ list.
-- **Application updates**: running a new installer updates the existing installation.
-- **Upgrade tip**: close the application before upgrading. Old _portable_ folders are not deleted automatically.
-- **Identity and data**: the installed application shares the same identity and saved data as the _portable_ version when run by the same Windows user.
-- **Uninstall process**: removes the application files and shortcuts, but **retains user data** that has been saved.
-- **Testing**: avoid running the installed version and the _portable_ version at the same time.
-- **Debug builds**: _debug_ versions are not bundled into the _installer_. The command `flutter build windows --debug` can still be used for local development, but it requires the Visual C++ debug runtime from Visual Studio. This runtime is not provided by the standard Visual C++ Redistributable and is not licensed by Microsoft for redistribution.
+- Default install path: `%LOCALAPPDATA%\Programs\Pomodoro` (no administrator rights).
+- Creates a Start Menu shortcut, optional Desktop shortcut, and an Installed Apps entry for Pomodoro.
+- A newer installer replaces the existing install.
+- Close the app before upgrading. Leftover portable folders are not deleted automatically.
+- For the same Windows user, the installed app shares app identity and data with a portable build.
+- Uninstall removes program files and shortcuts; saved user data remains.
+- Do not run the installed build and a portable build at the same time.
+- The installer never includes debug builds. `flutter build windows --debug` still works for local dev but needs the Visual C++ debug runtime from Visual Studio. That runtime is not in the standard redistributable and is not licensed for redistribution.
 
-### Installer Testing (Smoke Check)
+### Installer smoke test
 
-You can test on a clean Windows computer (without any Visual C++ components):
+On a Windows PC without Visual C++ components:
 
-1. **Installation test**: run the installer as a _standard user_. Confirm that no administrator prompt appears and that the installation location matches the default.
-2. **Launch test**: leave the Desktop shortcut option unchecked. Open **Pomodoro** from the Start Menu, then confirm that the _timer_ and saved data load correctly.
-3. **Re-install test**: close the application, then run the installer again with the Desktop shortcut option checked. Confirm that the application remains registered as a single entry in Windows and that previous data is not lost.
-4. **Uninstall test**: remove the application through _Windows Settings_. Confirm that all installation files and both shortcuts are deleted.
-5. **Data verification test**: reinstall the application, then confirm that previously saved data is still present and intact.
+1. Run the installer as a standard user. Expect no administrator prompt and the default install path.
+2. Skip the Desktop shortcut, open Pomodoro from Start Menu, and confirm the timer and existing data load.
+3. Close the app, run the installer again with the Desktop shortcut enabled. Windows should list one app; data should remain.
+4. Uninstall from Windows Settings. Program files and both shortcuts should be gone.
+5. Reinstall and confirm earlier data is still present.
 
-## Final Verification (Sanity Check)
-
-After a successful build or run, it is strongly recommended to perform the following code quality checks before creating a _pull request_ or _commit_:
+## Before a commit or pull request
 
 ```bash
 flutter analyze
 flutter test
 ```
 
-## Optional: Short-Duration Debug Tag
+## Optional: short-duration debug Tag
 
-For _manual QA_ purposes, you can enable a special _Debug Tag_ with a duration of 5 seconds. Please note that this feature is intended for testing only and is not meant for normal daily use.
+For manual QA you can enable a 5-second Debug Tag. For testing only, not everyday use.
 
 ```bash
 flutter run --dart-define=DEBUG_SHORT_TAG=true

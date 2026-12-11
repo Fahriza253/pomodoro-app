@@ -2,36 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pomodoro_app/app/timer_providers.dart';
 import 'package:pomodoro_app/application/timer/notification_strings.dart';
-import 'package:pomodoro_app/application/timer/segment_end_copy.dart';
-import 'package:pomodoro_app/application/timer/timer_view_state.dart';
+import 'package:pomodoro_app/application/timer/segment_boundary_description.dart';
+import 'package:pomodoro_app/application/timer/timer_flow_state.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/presentation/l10n/l10n_extensions.dart';
 import 'package:pomodoro_app/presentation/settings/settings_providers.dart';
 import 'package:pomodoro_app/presentation/shared/phosphor_icon_data.dart';
+import 'package:pomodoro_app/presentation/timer/segment_labels.dart';
 import 'package:pomodoro_app/presentation/timer/timer_actions.dart';
 import 'package:pomodoro_app/presentation/timer/timer_layout.dart';
+import 'package:pomodoro_app/presentation/timer/timer_providers.dart';
 
 class TimerSegmentCompleteBody extends ConsumerWidget {
-  const TimerSegmentCompleteBody({required this.view, super.key});
-
-  final TimerViewState view;
+  const TimerSegmentCompleteBody({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final flow = ref.watch(timerFlowChromeProvider).valueOrNull;
+    if (flow is! TimerSegmentCompleteFlow) {
+      return const SizedBox.shrink();
+    }
+
     final l10n = context.l10n;
     final language = ref
         .watch(appSettingsStreamProvider)
         .maybeWhen(data: (s) => s.language, orElse: () => 'en');
-    final endCopy = view.hasSegmentEndSummary
-        ? SegmentEndCopy.build(
-            strings: NotificationStrings.forLanguage(language),
-            finished: view.segmentEndFinishedType!,
-            next: view.segmentEndNextType,
-            completedCount: view.segmentEndCompletedCount!,
-            totalCount: view.segmentEndTotalCount!,
-          )
-        : null;
-    final nextIsRest = view.currentSegmentType == SegmentType.focus;
+    final summary = flow.pomodoroSummary;
+    final endCopy = summary?.endCopy(NotificationStrings.forLanguage(language));
+    final nextIsRest =
+        summary?.finishedType == SegmentType.focus ||
+        isRestSegment(summary?.nextType);
     final title =
         endCopy?.title ??
         (nextIsRest ? l10n.focusCompleteTitle : l10n.breakCompleteTitle);
@@ -69,11 +69,13 @@ class TimerSegmentCompleteBody extends ConsumerWidget {
         children: [
           TimerButtonSlot(
             child: FilledButton(
-              onPressed: () => runTimerAction(
-                context,
-                ref,
-                () => ref.read(timerCoordinatorProvider).advanceSegment(),
-              ),
+              onPressed: flow.actions.canAdvanceSegment
+                  ? () => runTimerAction(
+                      context,
+                      ref,
+                      () => ref.read(timerCoordinatorProvider).advanceSegment(),
+                    )
+                  : null,
               style: FilledButton.styleFrom(
                 minimumSize: const Size(double.infinity, 52),
                 padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
@@ -83,7 +85,7 @@ class TimerSegmentCompleteBody extends ConsumerWidget {
               ),
             ),
           ),
-          if (nextIsRest) ...[
+          if (flow.actions.canSkipBreak) ...[
             const SizedBox(height: 8),
             TimerButtonSlot(
               child: TextButton(

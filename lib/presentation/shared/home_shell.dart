@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pomodoro_app/app/timer_providers.dart';
-import 'package:pomodoro_app/domain/common/enums.dart';
+import 'package:pomodoro_app/application/timer/timer_flow_state.dart';
 import 'package:pomodoro_app/presentation/l10n/l10n_extensions.dart';
 import 'package:pomodoro_app/presentation/shared/app_layout.dart';
 import 'package:pomodoro_app/presentation/shared/home_shell_nav.dart';
@@ -25,7 +25,7 @@ class HomeShell extends ConsumerWidget {
         index != timerBranchIndex;
     if (leavingTimer) {
       final coordinator = ref.read(timerCoordinatorProvider);
-      if (coordinator.currentViewState.phase == EnginePhase.sessionComplete) {
+      if (coordinator.currentFlowState.isSoftSessionComplete) {
         // Navigate away from soft session-complete = Done.
         final ok = await runTimerAction(
           context,

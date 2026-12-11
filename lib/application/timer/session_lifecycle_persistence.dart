@@ -31,13 +31,11 @@ class SessionLifecyclePersistence {
   /// Persist Segment progress + ActiveTimerState after an engine mutation.
   ///
   /// Pass a precomputed [boundary] so lifecycle and hub share one interpretation.
-  /// Set [omitStartedSegment] when [SessionSegmentWriter.appendAndStart] already
-  /// marked the new Segment active (Pomodoro Lanjutkan).
   Future<void> syncAfterTransition({
     required TimerEngineState before,
     required PersistReason reason,
     SegmentBoundaryDescription? boundary,
-    bool omitStartedSegment = false,
+    PersistenceHandoff persistenceHandoff = PersistenceHandoff.none,
   }) async {
     final nowUtc = _clock.nowUtc();
     final resolved =
@@ -49,23 +47,8 @@ class SessionLifecyclePersistence {
     final after = resolved.after;
     final sessionId = _context.sessionId;
     if (sessionId != null && resolved.significant) {
-      var boundaryForWriter = resolved;
-      if (omitStartedSegment) {
-        final semantics = resolved.completionSemantics;
-        if (semantics != null) {
-          final trimmed = semantics.withoutStartedSegment();
-          if (trimmed != semantics) {
-            boundaryForWriter = SegmentBoundaryDescription(
-              before: resolved.before,
-              after: resolved.after,
-              significant: resolved.significant,
-              segmentEndAlert: resolved.segmentEndAlert,
-              segmentEndSemantics: resolved.segmentEndSemantics,
-              completionSemantics: trimmed,
-            );
-          }
-        }
-      }
+      final boundaryForWriter =
+          boundaryForPersistence(resolved, persistenceHandoff);
       await _segmentWriter.syncOnTransition(
         sessionId: sessionId,
         segmentIds: _context.segmentIds,

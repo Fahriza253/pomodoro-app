@@ -7,6 +7,7 @@ import 'package:pomodoro_app/application/timer/session_terminal_follow_up.dart';
 import 'package:pomodoro_app/application/timer/session_wall_clock_totals.dart';
 import 'package:pomodoro_app/application/timer/persist_reason.dart';
 import 'package:pomodoro_app/application/timer/session_segment_writer.dart';
+import 'package:pomodoro_app/application/timer/timer_occupancy.dart';
 import 'package:pomodoro_app/application/timer/timer_state_builder.dart';
 import 'package:pomodoro_app/data/repositories/active_timer_state_repository.dart';
 import 'package:pomodoro_app/data/repositories/session_repository.dart';
@@ -56,6 +57,11 @@ class SessionLifecycle {
        _uuid = uuid ?? const Uuid(),
        _context = SessionRuntimeContext(),
        _totals = SessionWallClockTotals(clock) {
+    _occupancy = TimerOccupancy(
+      context: _context,
+      currentPhase: () => _engine.currentState.phase,
+      sessionRepository: _sessionRepository,
+    );
     _persistence = SessionLifecyclePersistence(
       context: _context,
       totals: _totals,
@@ -78,7 +84,10 @@ class SessionLifecycle {
   final Uuid _uuid;
   final SessionRuntimeContext _context;
   final SessionWallClockTotals _totals;
+  late final TimerOccupancy _occupancy;
   late final SessionLifecyclePersistence _persistence;
+
+  TimerOccupancy get occupancy => _occupancy;
 
   TimerEngineState get currentState => _engine.currentState;
   String? get sessionId => _context.sessionId;
@@ -192,7 +201,7 @@ class SessionLifecycle {
       before: before,
       reason: PersistReason.segmentTransition,
       boundary: boundary,
-      omitStartedSegment: true,
+      persistenceHandoff: PersistenceHandoff.continueAppend,
     );
     return _result(before, boundary: boundary);
   }
@@ -577,33 +586,9 @@ class SessionLifecycle {
     return '${local.year}-$m-$d';
   }
 
-  Future<void> _guardNoActiveSession() async {
-    if (_context.sessionId != null ||
-        (_engine.currentState.phase != EnginePhase.idle &&
-            _engine.currentState.phase != EnginePhase.sessionComplete)) {
-      throw const ConflictError(
-        code: 'TIMER_ACTIVE_SESSION',
-        message: 'Sesi timer sedang berjalan. Selesaikan atau hentikan dulu.',
-      );
-    }
-    final active = await _sessionRepository.getActiveSession();
-    if (active != null) {
-      throw const ConflictError(
-        code: 'TIMER_ACTIVE_SESSION',
-        message: 'Sesi timer sedang berjalan. Selesaikan atau hentikan dulu.',
-      );
-    }
-  }
+  Future<void> _guardNoActiveSession() => _occupancy.guardVacant();
 
-  Future<void> _guardActiveSession() async {
-    if (_context.sessionId == null &&
-        _engine.currentState.phase == EnginePhase.idle) {
-      throw const ConflictError(
-        code: 'TIMER_NO_ACTIVE_SESSION',
-        message: 'Tidak ada sesi aktif.',
-      );
-    }
-  }
+  Future<void> _guardActiveSession() => _occupancy.guardEngaged();
 
   void _requirePhase(EnginePhase phase) {
     if (_engine.currentState.phase != phase) {

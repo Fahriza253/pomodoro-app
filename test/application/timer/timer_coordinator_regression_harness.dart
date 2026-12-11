@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:pomodoro_app/application/timer/timer_coordinator.dart';
-import 'package:pomodoro_app/application/timer/timer_view_state.dart';
+import 'package:pomodoro_app/application/timer/timer_flow_state.dart';
 import 'package:pomodoro_app/data/repositories/tag_repository.dart';
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/domain/common/result.dart';
@@ -9,19 +9,20 @@ import 'package:pomodoro_app/domain/tag/tag_inputs.dart';
 import 'package:pomodoro_app/domain/timer/active_timer_state.dart';
 import 'package:pomodoro_app/platform/focus/focus_adapter.dart';
 
+import 'timer_flow_test_helpers.dart';
 import 'timer_test_stack.dart';
 
 /// Observable durable + presentation snapshot for coordinator regression tests.
 class CoordinatorObservation {
   const CoordinatorObservation({
-    required this.view,
+    required this.flow,
     required this.hasActiveSession,
     required this.activePersistedAtUtcMs,
     required this.activeEnginePhase,
     required this.sessionStatus,
   });
 
-  final TimerViewState view;
+  final TimerFlowState flow;
   final bool hasActiveSession;
   final int? activePersistedAtUtcMs;
   final EnginePhase? activeEnginePhase;
@@ -36,7 +37,7 @@ class TimerCoordinatorRegressionHarness {
 
   TimerCoordinator get coordinator => stack.coordinator;
 
-  TimerViewState view() => coordinator.currentViewState;
+  TimerFlowState flow() => coordinator.currentFlowState;
 
   Future<CoordinatorObservation> observe({String? sessionId}) async {
     final session = sessionId == null
@@ -44,7 +45,7 @@ class TimerCoordinatorRegressionHarness {
         : await stack.sessions.getById(sessionId);
     final active = await stack.activeState.get();
     return CoordinatorObservation(
-      view: view(),
+      flow: flow(),
       hasActiveSession: coordinator.hasActiveSession,
       activePersistedAtUtcMs: active?.lastPersistedAtUtcMs,
       activeEnginePhase: active?.enginePhase,
@@ -80,9 +81,11 @@ class TimerCoordinatorRegressionHarness {
 
   /// Ends the current running Pomodoro focus/rest segment via wall-clock tick.
   Future<void> elapseCurrentRunningSegment() async {
-    final planned = view().currentPlannedSec;
+    final planned = flow().currentPlannedSec;
     if (planned == null) {
-      throw StateError('no planned segment while phase=${view().phase}');
+      throw StateError(
+        'no planned segment while phase=${enginePhaseForTest(flow())}',
+      );
     }
     stack.clock.advanceSeconds(planned);
     await coordinator.tick();
@@ -102,7 +105,7 @@ class TimerCoordinatorRegressionHarness {
     }
 
     for (var i = 0; i < 40; i++) {
-      final phase = view().phase;
+      final phase = enginePhaseForTest(flow());
       if (phase == EnginePhase.sessionComplete) {
         return;
       }
@@ -128,13 +131,13 @@ class TimerCoordinatorRegressionHarness {
     coordinator.setRecoveryOffer(persisted);
   }
 
-  /// Collects view-state phases emitted during [action].
-  Future<List<EnginePhase>> captureViewPhases(
+  /// Collects engine phases emitted during [action].
+  Future<List<EnginePhase>> captureFlowPhases(
     Future<void> Function() action,
   ) async {
     final phases = <EnginePhase>[];
-    final sub = coordinator.viewState.listen((state) {
-      phases.add(state.phase);
+    final sub = coordinator.flowState.listen((state) {
+      phases.add(enginePhaseForTest(state));
     });
     await action();
     await Future<void>.delayed(Duration.zero);
