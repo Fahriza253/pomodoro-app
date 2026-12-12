@@ -23,13 +23,6 @@ class TagListScreen extends ConsumerWidget {
           onPressed: () => context.pop(),
         ),
         title: Text(l10n.manageTagsTitle),
-        actions: [
-          IconButton(
-            icon: const Icon(PresentationPhosphorIcons.plus),
-            tooltip: l10n.newTagTooltip,
-            onPressed: () => context.push('/tags/new'),
-          ),
-        ],
       ),
       body: tagsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -61,7 +54,6 @@ class TagListScreen extends ConsumerWidget {
                 key: ValueKey(tag.id),
                 index: index,
                 tag: tag,
-                onTap: () => context.push('/tags/${tag.id}'),
               );
             },
           );
@@ -100,13 +92,11 @@ class _TagListTile extends StatelessWidget {
   const _TagListTile({
     required this.index,
     required this.tag,
-    required this.onTap,
     super.key,
   });
 
   final int index;
   final Tag tag;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -117,8 +107,6 @@ class _TagListTile extends StatelessWidget {
         child: Icon(PresentationPhosphorIcons.dotsSix, color: scheme.onSurfaceVariant),
       ),
       title: Text(tag.name),
-      trailing: const Icon(PresentationPhosphorIcons.caretRight),
-      onTap: onTap,
     );
   }
 }

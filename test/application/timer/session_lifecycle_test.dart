@@ -46,7 +46,6 @@ void main() {
     Future<void> shortFocusTag({
       int focusSec = 30,
       int shortBreakSec = 10,
-      int sessionsBeforeLong = 2,
       int totalCycles = 2,
     }) async {
       final general = await tags.getById(tagId);
@@ -58,7 +57,6 @@ void main() {
             focusDurationSec: focusSec,
             shortBreakDurationSec: shortBreakSec,
             longBreakDurationSec: 20,
-            sessionsBeforeLongBreak: sessionsBeforeLong,
             totalCycles: totalCycles,
           ),
           flexible: TagModeConfigFlexible.defaults(),
@@ -67,7 +65,7 @@ void main() {
     }
 
     Future<void> runToPomodoroSessionComplete() async {
-      await shortFocusTag(sessionsBeforeLong: 1, totalCycles: 2);
+      await shortFocusTag(totalCycles: 2);
       await lifecycle.startPomodoro(tagId);
 
       for (var i = 0; i < 40; i++) {
@@ -317,7 +315,7 @@ void main() {
     test(
       'entering Pomodoro sessionComplete returns no terminal follow-up',
       () async {
-        await shortFocusTag(sessionsBeforeLong: 1, totalCycles: 2);
+        await shortFocusTag(totalCycles: 2);
         await lifecycle.startPomodoro(tagId);
         LifecycleResult? enterComplete;
         for (var i = 0; i < 40; i++) {

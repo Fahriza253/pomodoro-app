@@ -7,7 +7,6 @@ class ConfigSnapshot {
     this.focusDurationSec,
     this.shortBreakDurationSec,
     this.longBreakDurationSec,
-    this.sessionsBeforeLongBreak,
     this.totalCycles,
     this.autoStartBreak = false,
     this.autoStartFocus = false,
@@ -20,7 +19,6 @@ class ConfigSnapshot {
   final int? focusDurationSec;
   final int? shortBreakDurationSec;
   final int? longBreakDurationSec;
-  final int? sessionsBeforeLongBreak;
   final int? totalCycles;
   final bool autoStartBreak;
   final bool autoStartFocus;
@@ -35,7 +33,6 @@ class ConfigSnapshot {
       focusDurationSec: json['focusDurationSec'] as int?,
       shortBreakDurationSec: json['shortBreakDurationSec'] as int?,
       longBreakDurationSec: json['longBreakDurationSec'] as int?,
-      sessionsBeforeLongBreak: json['sessionsBeforeLongBreak'] as int?,
       totalCycles: json['totalCycles'] as int?,
       autoStartBreak: json['autoStartBreak'] as bool? ?? false,
       autoStartFocus: json['autoStartFocus'] as bool? ?? false,
@@ -52,8 +49,6 @@ class ConfigSnapshot {
           'shortBreakDurationSec': shortBreakDurationSec,
         if (longBreakDurationSec != null)
           'longBreakDurationSec': longBreakDurationSec,
-        if (sessionsBeforeLongBreak != null)
-          'sessionsBeforeLongBreak': sessionsBeforeLongBreak,
         if (totalCycles != null) 'totalCycles': totalCycles,
         'autoStartBreak': autoStartBreak,
         'autoStartFocus': autoStartFocus,
@@ -69,7 +64,6 @@ class ConfigSnapshot {
         focusDurationSec: 1500,
         shortBreakDurationSec: 300,
         longBreakDurationSec: 900,
-        sessionsBeforeLongBreak: 4,
         totalCycles: 4,
         autoStartBreak: false,
         autoStartFocus: false,

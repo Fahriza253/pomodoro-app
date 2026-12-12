@@ -20,7 +20,6 @@ class TagModeConfigs extends Table {
   IntColumn get focusDurationSec => integer().nullable()();
   IntColumn get shortBreakDurationSec => integer().nullable()();
   IntColumn get longBreakDurationSec => integer().nullable()();
-  IntColumn get sessionsBeforeLongBreak => integer().nullable()();
   IntColumn get totalCycles => integer().nullable()();
   IntColumn get autoStartBreak => integer().nullable()();
   IntColumn get autoStartFocus => integer().nullable()();

@@ -12,7 +12,7 @@ class SegmentPlanner {
     int startOrderIndex = 0,
   }) {
     _assertPomodoroConfig(config);
-    final n = config.sessionsBeforeLongBreak!;
+    final n = config.totalCycles!;
     final segments = <SegmentPlan>[];
     var order = startOrderIndex;
 
@@ -99,12 +99,8 @@ class SegmentPlanner {
     if (config.focusDurationSec == null ||
         config.shortBreakDurationSec == null ||
         config.longBreakDurationSec == null ||
-        config.sessionsBeforeLongBreak == null ||
         config.totalCycles == null) {
       throw ArgumentError('Incomplete pomodoro config snapshot');
-    }
-    if (config.sessionsBeforeLongBreak! < 1) {
-      throw ArgumentError('sessionsBeforeLongBreak must be >= 1');
     }
     if (config.totalCycles! < 2 || config.totalCycles! > 8) {
       throw ArgumentError('totalCycles must be between 2 and 8');

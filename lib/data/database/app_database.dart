@@ -20,7 +20,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   static final OnUpgrade _upgrade = stepByStep(
     from1To2: (m, schema) async {
@@ -88,6 +88,12 @@ class AppDatabase extends _$AppDatabase {
         schema.appSettings.pomodoroPreStartCountdown,
       );
       // Downgrade note: drop pomodoro_pre_start_countdown.
+    },
+    from8To9: (m, schema) async {
+      await m.database.customStatement(
+        'ALTER TABLE tag_mode_configs DROP COLUMN sessions_before_long_break',
+      );
+      // Downgrade note: re-add INTEGER NULL sessions_before_long_break (values lost).
     },
   );
 

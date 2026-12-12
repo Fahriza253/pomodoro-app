@@ -1,5 +1,6 @@
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/domain/tag/config_snapshot.dart';
+import 'package:pomodoro_app/domain/timer/models/segment_plan.dart';
 import 'package:pomodoro_app/domain/timer/models/session_plan.dart';
 import 'package:pomodoro_app/domain/timer/segment_planner.dart';
 import 'package:pomodoro_app/domain/timer/timer_engine.dart';
@@ -16,7 +17,6 @@ void main() {
     int focusSec = 60,
     int shortBreakSec = 10,
     int longBreakSec = 20,
-    int sessionsBeforeLongBreak = 1,
     int totalCycles = 2,
     bool autoStartBreak = false,
     bool autoStartFocus = false,
@@ -26,7 +26,6 @@ void main() {
       focusDurationSec: focusSec,
       shortBreakDurationSec: shortBreakSec,
       longBreakDurationSec: longBreakSec,
-      sessionsBeforeLongBreak: sessionsBeforeLongBreak,
       totalCycles: totalCycles,
       autoStartBreak: autoStartBreak,
       autoStartFocus: autoStartFocus,
@@ -35,8 +34,22 @@ void main() {
 
   SessionPlan singleCyclePlan({ConfigSnapshot? config}) {
     final cfg = config ?? pomodoroConfig();
-    final segments = planner.buildCycleSegments(cfg);
-    return SessionPlan(config: cfg, segments: segments, cyclesTarget: 1);
+    return SessionPlan(
+      config: cfg,
+      segments: [
+        SegmentPlan(
+          type: SegmentType.focus,
+          plannedSec: cfg.focusDurationSec!,
+          orderIndex: 0,
+        ),
+        SegmentPlan(
+          type: SegmentType.longRest,
+          plannedSec: cfg.longBreakDurationSec!,
+          orderIndex: 1,
+        ),
+      ],
+      cyclesTarget: 1,
+    );
   }
 
   setUp(() {
@@ -126,12 +139,26 @@ void main() {
     );
 
     test('skipBreak during rest advances without waiting', () {
-      final plan = singleCyclePlan(
-        config: pomodoroConfig(
-          sessionsBeforeLongBreak: 1,
-          focusSec: 30,
-          longBreakSec: 60,
-        ),
+      final config = pomodoroConfig(
+        totalCycles: 2,
+        focusSec: 30,
+        longBreakSec: 60,
+      );
+      final plan = SessionPlan(
+        config: config,
+        segments: const [
+          SegmentPlan(
+            type: SegmentType.focus,
+            plannedSec: 30,
+            orderIndex: 0,
+          ),
+          SegmentPlan(
+            type: SegmentType.longRest,
+            plannedSec: 60,
+            orderIndex: 1,
+          ),
+        ],
+        cyclesTarget: 1,
       );
       engine.startPomodoro(plan, clock.nowUtc());
       clock.advanceSeconds(30);
@@ -147,7 +174,6 @@ void main() {
 
     test('skipBreak from post-focus prompt skips short_rest → next focus', () {
       final config = pomodoroConfig(
-        sessionsBeforeLongBreak: 2,
         focusSec: 30,
         shortBreakSec: 10,
         longBreakSec: 20,
@@ -199,7 +225,6 @@ void main() {
         final config = pomodoroConfig(
           focusSec: 30,
           shortBreakSec: 10,
-          sessionsBeforeLongBreak: 2,
           autoStartBreak: true,
           totalCycles: 2,
         );
@@ -230,7 +255,6 @@ void main() {
 
     test('skipBreak after restoreFromPersisted at focus segmentComplete', () {
       final config = pomodoroConfig(
-        sessionsBeforeLongBreak: 2,
         focusSec: 30,
         shortBreakSec: 10,
         longBreakSec: 20,
@@ -275,14 +299,7 @@ void main() {
 
     test('continuePomodoro extends target (BR-TIMER-009)', () {
       final config = pomodoroConfig(totalCycles: 2);
-      engine.startPomodoro(
-        SessionPlan(
-          config: config,
-          segments: planner.buildCycleSegments(config),
-          cyclesTarget: 1,
-        ),
-        clock.nowUtc(),
-      );
+      engine.startPomodoro(singleCyclePlan(config: config), clock.nowUtc());
 
       clock.advanceSeconds(60);
       engine.tick(clock.nowUtc());
@@ -323,14 +340,7 @@ void main() {
 
     test('autoStartBreak skips segment_complete wait (BR-TIMER-005)', () {
       final config = pomodoroConfig(autoStartBreak: true);
-      engine.startPomodoro(
-        SessionPlan(
-          config: config,
-          segments: planner.buildCycleSegments(config),
-          cyclesTarget: 1,
-        ),
-        clock.nowUtc(),
-      );
+      engine.startPomodoro(singleCyclePlan(config: config), clock.nowUtc());
 
       clock.advanceSeconds(60);
       engine.tick(clock.nowUtc());

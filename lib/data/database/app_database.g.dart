@@ -480,17 +480,6 @@ class $TagModeConfigsTable extends TagModeConfigs
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _sessionsBeforeLongBreakMeta =
-      const VerificationMeta('sessionsBeforeLongBreak');
-  @override
-  late final GeneratedColumn<int> sessionsBeforeLongBreak =
-      GeneratedColumn<int>(
-        'sessions_before_long_break',
-        aliasedName,
-        true,
-        type: DriftSqlType.int,
-        requiredDuringInsert: false,
-      );
   static const VerificationMeta _totalCyclesMeta = const VerificationMeta(
     'totalCycles',
   );
@@ -574,7 +563,6 @@ class $TagModeConfigsTable extends TagModeConfigs
     focusDurationSec,
     shortBreakDurationSec,
     longBreakDurationSec,
-    sessionsBeforeLongBreak,
     totalCycles,
     autoStartBreak,
     autoStartFocus,
@@ -640,15 +628,6 @@ class $TagModeConfigsTable extends TagModeConfigs
         longBreakDurationSec.isAcceptableOrUnknown(
           data['long_break_duration_sec']!,
           _longBreakDurationSecMeta,
-        ),
-      );
-    }
-    if (data.containsKey('sessions_before_long_break')) {
-      context.handle(
-        _sessionsBeforeLongBreakMeta,
-        sessionsBeforeLongBreak.isAcceptableOrUnknown(
-          data['sessions_before_long_break']!,
-          _sessionsBeforeLongBreakMeta,
         ),
       );
     }
@@ -751,10 +730,6 @@ class $TagModeConfigsTable extends TagModeConfigs
         DriftSqlType.int,
         data['${effectivePrefix}long_break_duration_sec'],
       ),
-      sessionsBeforeLongBreak: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}sessions_before_long_break'],
-      ),
       totalCycles: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}total_cycles'],
@@ -799,7 +774,6 @@ class TagModeConfig extends DataClass implements Insertable<TagModeConfig> {
   final int? focusDurationSec;
   final int? shortBreakDurationSec;
   final int? longBreakDurationSec;
-  final int? sessionsBeforeLongBreak;
   final int? totalCycles;
   final int? autoStartBreak;
   final int? autoStartFocus;
@@ -814,7 +788,6 @@ class TagModeConfig extends DataClass implements Insertable<TagModeConfig> {
     this.focusDurationSec,
     this.shortBreakDurationSec,
     this.longBreakDurationSec,
-    this.sessionsBeforeLongBreak,
     this.totalCycles,
     this.autoStartBreak,
     this.autoStartFocus,
@@ -837,11 +810,6 @@ class TagModeConfig extends DataClass implements Insertable<TagModeConfig> {
     }
     if (!nullToAbsent || longBreakDurationSec != null) {
       map['long_break_duration_sec'] = Variable<int>(longBreakDurationSec);
-    }
-    if (!nullToAbsent || sessionsBeforeLongBreak != null) {
-      map['sessions_before_long_break'] = Variable<int>(
-        sessionsBeforeLongBreak,
-      );
     }
     if (!nullToAbsent || totalCycles != null) {
       map['total_cycles'] = Variable<int>(totalCycles);
@@ -879,9 +847,6 @@ class TagModeConfig extends DataClass implements Insertable<TagModeConfig> {
       longBreakDurationSec: longBreakDurationSec == null && nullToAbsent
           ? const Value.absent()
           : Value(longBreakDurationSec),
-      sessionsBeforeLongBreak: sessionsBeforeLongBreak == null && nullToAbsent
-          ? const Value.absent()
-          : Value(sessionsBeforeLongBreak),
       totalCycles: totalCycles == null && nullToAbsent
           ? const Value.absent()
           : Value(totalCycles),
@@ -920,9 +885,6 @@ class TagModeConfig extends DataClass implements Insertable<TagModeConfig> {
       longBreakDurationSec: serializer.fromJson<int?>(
         json['longBreakDurationSec'],
       ),
-      sessionsBeforeLongBreak: serializer.fromJson<int?>(
-        json['sessionsBeforeLongBreak'],
-      ),
       totalCycles: serializer.fromJson<int?>(json['totalCycles']),
       autoStartBreak: serializer.fromJson<int?>(json['autoStartBreak']),
       autoStartFocus: serializer.fromJson<int?>(json['autoStartFocus']),
@@ -944,9 +906,6 @@ class TagModeConfig extends DataClass implements Insertable<TagModeConfig> {
       'focusDurationSec': serializer.toJson<int?>(focusDurationSec),
       'shortBreakDurationSec': serializer.toJson<int?>(shortBreakDurationSec),
       'longBreakDurationSec': serializer.toJson<int?>(longBreakDurationSec),
-      'sessionsBeforeLongBreak': serializer.toJson<int?>(
-        sessionsBeforeLongBreak,
-      ),
       'totalCycles': serializer.toJson<int?>(totalCycles),
       'autoStartBreak': serializer.toJson<int?>(autoStartBreak),
       'autoStartFocus': serializer.toJson<int?>(autoStartFocus),
@@ -964,7 +923,6 @@ class TagModeConfig extends DataClass implements Insertable<TagModeConfig> {
     Value<int?> focusDurationSec = const Value.absent(),
     Value<int?> shortBreakDurationSec = const Value.absent(),
     Value<int?> longBreakDurationSec = const Value.absent(),
-    Value<int?> sessionsBeforeLongBreak = const Value.absent(),
     Value<int?> totalCycles = const Value.absent(),
     Value<int?> autoStartBreak = const Value.absent(),
     Value<int?> autoStartFocus = const Value.absent(),
@@ -985,9 +943,6 @@ class TagModeConfig extends DataClass implements Insertable<TagModeConfig> {
     longBreakDurationSec: longBreakDurationSec.present
         ? longBreakDurationSec.value
         : this.longBreakDurationSec,
-    sessionsBeforeLongBreak: sessionsBeforeLongBreak.present
-        ? sessionsBeforeLongBreak.value
-        : this.sessionsBeforeLongBreak,
     totalCycles: totalCycles.present ? totalCycles.value : this.totalCycles,
     autoStartBreak: autoStartBreak.present
         ? autoStartBreak.value
@@ -1020,9 +975,6 @@ class TagModeConfig extends DataClass implements Insertable<TagModeConfig> {
       longBreakDurationSec: data.longBreakDurationSec.present
           ? data.longBreakDurationSec.value
           : this.longBreakDurationSec,
-      sessionsBeforeLongBreak: data.sessionsBeforeLongBreak.present
-          ? data.sessionsBeforeLongBreak.value
-          : this.sessionsBeforeLongBreak,
       totalCycles: data.totalCycles.present
           ? data.totalCycles.value
           : this.totalCycles,
@@ -1054,7 +1006,6 @@ class TagModeConfig extends DataClass implements Insertable<TagModeConfig> {
           ..write('focusDurationSec: $focusDurationSec, ')
           ..write('shortBreakDurationSec: $shortBreakDurationSec, ')
           ..write('longBreakDurationSec: $longBreakDurationSec, ')
-          ..write('sessionsBeforeLongBreak: $sessionsBeforeLongBreak, ')
           ..write('totalCycles: $totalCycles, ')
           ..write('autoStartBreak: $autoStartBreak, ')
           ..write('autoStartFocus: $autoStartFocus, ')
@@ -1074,7 +1025,6 @@ class TagModeConfig extends DataClass implements Insertable<TagModeConfig> {
     focusDurationSec,
     shortBreakDurationSec,
     longBreakDurationSec,
-    sessionsBeforeLongBreak,
     totalCycles,
     autoStartBreak,
     autoStartFocus,
@@ -1093,7 +1043,6 @@ class TagModeConfig extends DataClass implements Insertable<TagModeConfig> {
           other.focusDurationSec == this.focusDurationSec &&
           other.shortBreakDurationSec == this.shortBreakDurationSec &&
           other.longBreakDurationSec == this.longBreakDurationSec &&
-          other.sessionsBeforeLongBreak == this.sessionsBeforeLongBreak &&
           other.totalCycles == this.totalCycles &&
           other.autoStartBreak == this.autoStartBreak &&
           other.autoStartFocus == this.autoStartFocus &&
@@ -1110,7 +1059,6 @@ class TagModeConfigsCompanion extends UpdateCompanion<TagModeConfig> {
   final Value<int?> focusDurationSec;
   final Value<int?> shortBreakDurationSec;
   final Value<int?> longBreakDurationSec;
-  final Value<int?> sessionsBeforeLongBreak;
   final Value<int?> totalCycles;
   final Value<int?> autoStartBreak;
   final Value<int?> autoStartFocus;
@@ -1126,7 +1074,6 @@ class TagModeConfigsCompanion extends UpdateCompanion<TagModeConfig> {
     this.focusDurationSec = const Value.absent(),
     this.shortBreakDurationSec = const Value.absent(),
     this.longBreakDurationSec = const Value.absent(),
-    this.sessionsBeforeLongBreak = const Value.absent(),
     this.totalCycles = const Value.absent(),
     this.autoStartBreak = const Value.absent(),
     this.autoStartFocus = const Value.absent(),
@@ -1143,7 +1090,6 @@ class TagModeConfigsCompanion extends UpdateCompanion<TagModeConfig> {
     this.focusDurationSec = const Value.absent(),
     this.shortBreakDurationSec = const Value.absent(),
     this.longBreakDurationSec = const Value.absent(),
-    this.sessionsBeforeLongBreak = const Value.absent(),
     this.totalCycles = const Value.absent(),
     this.autoStartBreak = const Value.absent(),
     this.autoStartFocus = const Value.absent(),
@@ -1163,7 +1109,6 @@ class TagModeConfigsCompanion extends UpdateCompanion<TagModeConfig> {
     Expression<int>? focusDurationSec,
     Expression<int>? shortBreakDurationSec,
     Expression<int>? longBreakDurationSec,
-    Expression<int>? sessionsBeforeLongBreak,
     Expression<int>? totalCycles,
     Expression<int>? autoStartBreak,
     Expression<int>? autoStartFocus,
@@ -1182,8 +1127,6 @@ class TagModeConfigsCompanion extends UpdateCompanion<TagModeConfig> {
         'short_break_duration_sec': shortBreakDurationSec,
       if (longBreakDurationSec != null)
         'long_break_duration_sec': longBreakDurationSec,
-      if (sessionsBeforeLongBreak != null)
-        'sessions_before_long_break': sessionsBeforeLongBreak,
       if (totalCycles != null) 'total_cycles': totalCycles,
       if (autoStartBreak != null) 'auto_start_break': autoStartBreak,
       if (autoStartFocus != null) 'auto_start_focus': autoStartFocus,
@@ -1204,7 +1147,6 @@ class TagModeConfigsCompanion extends UpdateCompanion<TagModeConfig> {
     Value<int?>? focusDurationSec,
     Value<int?>? shortBreakDurationSec,
     Value<int?>? longBreakDurationSec,
-    Value<int?>? sessionsBeforeLongBreak,
     Value<int?>? totalCycles,
     Value<int?>? autoStartBreak,
     Value<int?>? autoStartFocus,
@@ -1222,8 +1164,6 @@ class TagModeConfigsCompanion extends UpdateCompanion<TagModeConfig> {
       shortBreakDurationSec:
           shortBreakDurationSec ?? this.shortBreakDurationSec,
       longBreakDurationSec: longBreakDurationSec ?? this.longBreakDurationSec,
-      sessionsBeforeLongBreak:
-          sessionsBeforeLongBreak ?? this.sessionsBeforeLongBreak,
       totalCycles: totalCycles ?? this.totalCycles,
       autoStartBreak: autoStartBreak ?? this.autoStartBreak,
       autoStartFocus: autoStartFocus ?? this.autoStartFocus,
@@ -1258,11 +1198,6 @@ class TagModeConfigsCompanion extends UpdateCompanion<TagModeConfig> {
     if (longBreakDurationSec.present) {
       map['long_break_duration_sec'] = Variable<int>(
         longBreakDurationSec.value,
-      );
-    }
-    if (sessionsBeforeLongBreak.present) {
-      map['sessions_before_long_break'] = Variable<int>(
-        sessionsBeforeLongBreak.value,
       );
     }
     if (totalCycles.present) {
@@ -1301,7 +1236,6 @@ class TagModeConfigsCompanion extends UpdateCompanion<TagModeConfig> {
           ..write('focusDurationSec: $focusDurationSec, ')
           ..write('shortBreakDurationSec: $shortBreakDurationSec, ')
           ..write('longBreakDurationSec: $longBreakDurationSec, ')
-          ..write('sessionsBeforeLongBreak: $sessionsBeforeLongBreak, ')
           ..write('totalCycles: $totalCycles, ')
           ..write('autoStartBreak: $autoStartBreak, ')
           ..write('autoStartFocus: $autoStartFocus, ')
@@ -4947,7 +4881,6 @@ typedef $$TagModeConfigsTableCreateCompanionBuilder =
       Value<int?> focusDurationSec,
       Value<int?> shortBreakDurationSec,
       Value<int?> longBreakDurationSec,
-      Value<int?> sessionsBeforeLongBreak,
       Value<int?> totalCycles,
       Value<int?> autoStartBreak,
       Value<int?> autoStartFocus,
@@ -4965,7 +4898,6 @@ typedef $$TagModeConfigsTableUpdateCompanionBuilder =
       Value<int?> focusDurationSec,
       Value<int?> shortBreakDurationSec,
       Value<int?> longBreakDurationSec,
-      Value<int?> sessionsBeforeLongBreak,
       Value<int?> totalCycles,
       Value<int?> autoStartBreak,
       Value<int?> autoStartFocus,
@@ -5033,11 +4965,6 @@ class $$TagModeConfigsTableFilterComposer
 
   ColumnFilters<int> get longBreakDurationSec => $composableBuilder(
     column: $table.longBreakDurationSec,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get sessionsBeforeLongBreak => $composableBuilder(
-    column: $table.sessionsBeforeLongBreak,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5134,11 +5061,6 @@ class $$TagModeConfigsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get sessionsBeforeLongBreak => $composableBuilder(
-    column: $table.sessionsBeforeLongBreak,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<int> get totalCycles => $composableBuilder(
     column: $table.totalCycles,
     builder: (column) => ColumnOrderings(column),
@@ -5225,11 +5147,6 @@ class $$TagModeConfigsTableAnnotationComposer
 
   GeneratedColumn<int> get longBreakDurationSec => $composableBuilder(
     column: $table.longBreakDurationSec,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get sessionsBeforeLongBreak => $composableBuilder(
-    column: $table.sessionsBeforeLongBreak,
     builder: (column) => column,
   );
 
@@ -5326,7 +5243,6 @@ class $$TagModeConfigsTableTableManager
                 Value<int?> focusDurationSec = const Value.absent(),
                 Value<int?> shortBreakDurationSec = const Value.absent(),
                 Value<int?> longBreakDurationSec = const Value.absent(),
-                Value<int?> sessionsBeforeLongBreak = const Value.absent(),
                 Value<int?> totalCycles = const Value.absent(),
                 Value<int?> autoStartBreak = const Value.absent(),
                 Value<int?> autoStartFocus = const Value.absent(),
@@ -5342,7 +5258,6 @@ class $$TagModeConfigsTableTableManager
                 focusDurationSec: focusDurationSec,
                 shortBreakDurationSec: shortBreakDurationSec,
                 longBreakDurationSec: longBreakDurationSec,
-                sessionsBeforeLongBreak: sessionsBeforeLongBreak,
                 totalCycles: totalCycles,
                 autoStartBreak: autoStartBreak,
                 autoStartFocus: autoStartFocus,
@@ -5360,7 +5275,6 @@ class $$TagModeConfigsTableTableManager
                 Value<int?> focusDurationSec = const Value.absent(),
                 Value<int?> shortBreakDurationSec = const Value.absent(),
                 Value<int?> longBreakDurationSec = const Value.absent(),
-                Value<int?> sessionsBeforeLongBreak = const Value.absent(),
                 Value<int?> totalCycles = const Value.absent(),
                 Value<int?> autoStartBreak = const Value.absent(),
                 Value<int?> autoStartFocus = const Value.absent(),
@@ -5376,7 +5290,6 @@ class $$TagModeConfigsTableTableManager
                 focusDurationSec: focusDurationSec,
                 shortBreakDurationSec: shortBreakDurationSec,
                 longBreakDurationSec: longBreakDurationSec,
-                sessionsBeforeLongBreak: sessionsBeforeLongBreak,
                 totalCycles: totalCycles,
                 autoStartBreak: autoStartBreak,
                 autoStartFocus: autoStartFocus,

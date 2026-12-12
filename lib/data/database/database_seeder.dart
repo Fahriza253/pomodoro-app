@@ -47,7 +47,6 @@ class DatabaseSeeder {
             focusDurationSec: const Value(1500),
             shortBreakDurationSec: const Value(300),
             longBreakDurationSec: const Value(900),
-            sessionsBeforeLongBreak: const Value(4),
             totalCycles: const Value(4),
             autoStartBreak: const Value(0),
             autoStartFocus: const Value(0),

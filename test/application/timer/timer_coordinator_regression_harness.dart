@@ -56,7 +56,6 @@ class TimerCoordinatorRegressionHarness {
   Future<void> configureShortPomodoroTag({
     int focusDurationSec = 30,
     int shortBreakDurationSec = 10,
-    int sessionsBeforeLongBreak = 2,
     int totalCycles = 2,
     bool autoStartBreak = false,
   }) async {
@@ -70,7 +69,6 @@ class TimerCoordinatorRegressionHarness {
           focusDurationSec: focusDurationSec,
           shortBreakDurationSec: shortBreakDurationSec,
           longBreakDurationSec: 20,
-          sessionsBeforeLongBreak: sessionsBeforeLongBreak,
           totalCycles: totalCycles,
           autoStartBreak: autoStartBreak,
         ),
@@ -92,11 +90,9 @@ class TimerCoordinatorRegressionHarness {
   }
 
   Future<void> drivePomodoroToSessionComplete({
-    int sessionsBeforeLongBreak = 1,
     int totalCycles = 2,
   }) async {
     await configureShortPomodoroTag(
-      sessionsBeforeLongBreak: sessionsBeforeLongBreak,
       totalCycles: totalCycles,
     );
     final start = await coordinator.startPomodoro(stack.tagId);

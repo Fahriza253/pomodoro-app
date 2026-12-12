@@ -4,7 +4,6 @@ class TagModeConfigPomodoro {
     required this.focusDurationSec,
     required this.shortBreakDurationSec,
     required this.longBreakDurationSec,
-    required this.sessionsBeforeLongBreak,
     required this.totalCycles,
     this.autoStartBreak = false,
     this.autoStartFocus = false,
@@ -13,7 +12,6 @@ class TagModeConfigPomodoro {
   final int focusDurationSec;
   final int shortBreakDurationSec;
   final int longBreakDurationSec;
-  final int sessionsBeforeLongBreak;
   final int totalCycles;
   final bool autoStartBreak;
   final bool autoStartFocus;
@@ -22,7 +20,6 @@ class TagModeConfigPomodoro {
     focusDurationSec: 1500,
     shortBreakDurationSec: 300,
     longBreakDurationSec: 900,
-    sessionsBeforeLongBreak: 4,
     totalCycles: 4,
   );
 }

@@ -1,5 +1,6 @@
 import 'package:pomodoro_app/domain/common/enums.dart';
 import 'package:pomodoro_app/domain/tag/config_snapshot.dart';
+import 'package:pomodoro_app/domain/timer/models/segment_plan.dart';
 import 'package:pomodoro_app/domain/timer/models/session_plan.dart';
 import 'package:pomodoro_app/domain/timer/models/timer_engine_transition.dart';
 import 'package:pomodoro_app/domain/timer/segment_completion_semantics.dart';
@@ -17,7 +18,6 @@ void main() {
     int focusSec = 60,
     int shortBreakSec = 10,
     int longBreakSec = 20,
-    int sessionsBeforeLongBreak = 1,
     int totalCycles = 2,
   }) {
     return ConfigSnapshot(
@@ -25,15 +25,34 @@ void main() {
       focusDurationSec: focusSec,
       shortBreakDurationSec: shortBreakSec,
       longBreakDurationSec: longBreakSec,
-      sessionsBeforeLongBreak: sessionsBeforeLongBreak,
       totalCycles: totalCycles,
+    );
+  }
+
+  SessionPlan focusThenLongRestPlan({
+    required ConfigSnapshot config,
+  }) {
+    return SessionPlan(
+      config: config,
+      segments: [
+        SegmentPlan(
+          type: SegmentType.focus,
+          plannedSec: config.focusDurationSec!,
+          orderIndex: 0,
+        ),
+        SegmentPlan(
+          type: SegmentType.longRest,
+          plannedSec: config.longBreakDurationSec!,
+          orderIndex: 1,
+        ),
+      ],
+      cyclesTarget: 1,
     );
   }
 
   SessionPlan singleCyclePlan({ConfigSnapshot? config}) {
     final cfg = config ?? pomodoroConfig();
-    final segments = planner.buildCycleSegments(cfg);
-    return SessionPlan(config: cfg, segments: segments, cyclesTarget: 1);
+    return focusThenLongRestPlan(config: cfg);
   }
 
   setUp(() {
@@ -54,7 +73,7 @@ void main() {
 
   group('TimerEngine completion semantics', () {
     test('tick focus complete only syncs counters on current Segment', () {
-      final config = pomodoroConfig(focusSec: 30, sessionsBeforeLongBreak: 2);
+      final config = pomodoroConfig(focusSec: 30, totalCycles: 2);
       engine.startPomodoro(
         SessionPlan(
           config: config,
@@ -75,7 +94,7 @@ void main() {
     });
 
     test('advance from segmentComplete completes focus and starts rest', () {
-      final config = pomodoroConfig(focusSec: 30, sessionsBeforeLongBreak: 2);
+      final config = pomodoroConfig(focusSec: 30, totalCycles: 2);
       engine.startPomodoro(
         SessionPlan(
           config: config,
@@ -100,7 +119,6 @@ void main() {
 
     test('skipBreak from post-focus marks pending rest skipped', () {
       final config = pomodoroConfig(
-        sessionsBeforeLongBreak: 2,
         focusSec: 30,
         shortBreakSec: 10,
         longBreakSec: 20,
@@ -142,13 +160,12 @@ void main() {
     );
 
     test('skipBreak on running long_rest completes without index advance', () {
-      final plan = singleCyclePlan(
-        config: pomodoroConfig(
-          sessionsBeforeLongBreak: 1,
-          focusSec: 30,
-          longBreakSec: 60,
-        ),
+      final config = pomodoroConfig(
+        totalCycles: 2,
+        focusSec: 30,
+        longBreakSec: 60,
       );
+      final plan = focusThenLongRestPlan(config: config);
       engine.startPomodoro(plan, clock.nowUtc());
       clock.advanceSeconds(30);
       engine.tick(clock.nowUtc());
@@ -164,13 +181,12 @@ void main() {
     test(
       'natural long_rest tick to sessionComplete uses terminal completion path',
       () {
-        final plan = singleCyclePlan(
-          config: pomodoroConfig(
-            sessionsBeforeLongBreak: 1,
-            focusSec: 30,
-            longBreakSec: 20,
-          ),
+        final config = pomodoroConfig(
+          totalCycles: 2,
+          focusSec: 30,
+          longBreakSec: 20,
         );
+        final plan = focusThenLongRestPlan(config: config);
         engine.startPomodoro(plan, clock.nowUtc());
         clock.advanceSeconds(30);
         engine.tick(clock.nowUtc());

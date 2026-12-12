@@ -504,7 +504,7 @@ class TimerEngine {
     required int cyclesCompleted,
   }) {
     final config = _state.config!;
-    final n = config.sessionsBeforeLongBreak!;
+    final n = config.totalCycles!;
     final nextIndex = _state.currentSegmentIndex + 1;
 
     if (nextIndex >= _state.segments.length) {

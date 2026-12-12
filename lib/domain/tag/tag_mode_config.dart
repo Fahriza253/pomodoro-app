@@ -10,7 +10,6 @@ class TagModeConfig {
     this.focusDurationSec,
     this.shortBreakDurationSec,
     this.longBreakDurationSec,
-    this.sessionsBeforeLongBreak,
     this.totalCycles,
     this.autoStartBreak,
     this.autoStartFocus,
@@ -25,7 +24,6 @@ class TagModeConfig {
   final int? focusDurationSec;
   final int? shortBreakDurationSec;
   final int? longBreakDurationSec;
-  final int? sessionsBeforeLongBreak;
   final int? totalCycles;
   final bool? autoStartBreak;
   final bool? autoStartFocus;

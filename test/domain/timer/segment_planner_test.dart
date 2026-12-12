@@ -8,7 +8,6 @@ void main() {
 
   group('SegmentPlanner', () {
     final config = ConfigSnapshot.pomodoroDefaults().copyWith(
-      sessionsBeforeLongBreak: 2,
       totalCycles: 2,
       focusDurationSec: 1500,
       shortBreakDurationSec: 300,
@@ -63,7 +62,6 @@ extension _ConfigCopy on ConfigSnapshot {
     int? focusDurationSec,
     int? shortBreakDurationSec,
     int? longBreakDurationSec,
-    int? sessionsBeforeLongBreak,
     int? totalCycles,
     bool? autoStartBreak,
     bool? autoStartFocus,
@@ -77,8 +75,6 @@ extension _ConfigCopy on ConfigSnapshot {
       shortBreakDurationSec:
           shortBreakDurationSec ?? this.shortBreakDurationSec,
       longBreakDurationSec: longBreakDurationSec ?? this.longBreakDurationSec,
-      sessionsBeforeLongBreak:
-          sessionsBeforeLongBreak ?? this.sessionsBeforeLongBreak,
       totalCycles: totalCycles ?? this.totalCycles,
       autoStartBreak: autoStartBreak ?? this.autoStartBreak,
       autoStartFocus: autoStartFocus ?? this.autoStartFocus,

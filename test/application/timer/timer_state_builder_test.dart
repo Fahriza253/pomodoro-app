@@ -23,7 +23,6 @@ void main() {
         focusDurationSec: 1500,
         shortBreakDurationSec: 300,
         longBreakDurationSec: 900,
-        sessionsBeforeLongBreak: 4,
         totalCycles: 2,
         autoStartBreak: autoStartBreak,
       );

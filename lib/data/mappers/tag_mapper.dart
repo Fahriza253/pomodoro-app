@@ -41,7 +41,6 @@ class TagModeConfigMapper {
       focusDurationSec: row.focusDurationSec,
       shortBreakDurationSec: row.shortBreakDurationSec,
       longBreakDurationSec: row.longBreakDurationSec,
-      sessionsBeforeLongBreak: row.sessionsBeforeLongBreak,
       totalCycles: row.totalCycles,
       autoStartBreak: row.autoStartBreak?.let((v) => v == 1),
       autoStartFocus: row.autoStartFocus?.let((v) => v == 1),
@@ -60,7 +59,6 @@ class TagModeConfigMapper {
       focusDurationSec: Value(config.focusDurationSec),
       shortBreakDurationSec: Value(config.shortBreakDurationSec),
       longBreakDurationSec: Value(config.longBreakDurationSec),
-      sessionsBeforeLongBreak: Value(config.sessionsBeforeLongBreak),
       totalCycles: Value(config.totalCycles),
       autoStartBreak: config.autoStartBreak == null
           ? const Value.absent()

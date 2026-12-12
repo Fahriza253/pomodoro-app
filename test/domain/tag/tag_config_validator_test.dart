@@ -24,7 +24,6 @@ void main() {
           focusDurationSec: 1500,
           shortBreakDurationSec: 300,
           longBreakDurationSec: 900,
-          sessionsBeforeLongBreak: 4,
           totalCycles: 1,
         ),
       );
@@ -37,7 +36,6 @@ void main() {
           focusDurationSec: 26 * 60,
           shortBreakDurationSec: 300,
           longBreakDurationSec: 900,
-          sessionsBeforeLongBreak: 4,
           totalCycles: 4,
         ),
       );
@@ -50,7 +48,6 @@ void main() {
           focusDurationSec: 1500,
           shortBreakDurationSec: 4 * 60,
           longBreakDurationSec: 900,
-          sessionsBeforeLongBreak: 4,
           totalCycles: 4,
         ),
       );
@@ -67,7 +64,6 @@ void main() {
           focusDurationSec: 1500,
           shortBreakDurationSec: 300,
           longBreakDurationSec: 9 * 60,
-          sessionsBeforeLongBreak: 4,
           totalCycles: 4,
         ),
       );
@@ -78,30 +74,12 @@ void main() {
       );
     });
 
-    test('rejects one focus before long break on Tag save', () {
-      final result = validator.validatePomodoro(
-        const TagModeConfigPomodoro(
-          focusDurationSec: 1500,
-          shortBreakDurationSec: 300,
-          longBreakDurationSec: 900,
-          sessionsBeforeLongBreak: 1,
-          totalCycles: 4,
-        ),
-      );
-      expect(result.isValid, isFalse);
-      expect(
-        result.issues.single.message,
-        'Fokus sebelum istirahat panjang harus 2–10.',
-      );
-    });
-
     test('accepts pomodoro config at bounds', () {
       final result = validator.validatePomodoro(
         const TagModeConfigPomodoro(
           focusDurationSec: 180 * 60,
           shortBreakDurationSec: 10 * 60,
           longBreakDurationSec: 30 * 60,
-          sessionsBeforeLongBreak: 10,
           totalCycles: 8,
         ),
       );

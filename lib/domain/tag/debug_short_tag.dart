@@ -11,7 +11,6 @@ abstract final class DebugShortTag {
   static const focusDurationSec = 5;
   static const shortRestDurationSec = 5;
   static const longRestDurationSec = 5;
-  static const sessionsBeforeLongBreak = 2;
   static const totalCycles = 2;
 
   static TagModeConfigPomodoro get pomodoroConfig =>
@@ -19,7 +18,6 @@ abstract final class DebugShortTag {
         focusDurationSec: focusDurationSec,
         shortBreakDurationSec: shortRestDurationSec,
         longBreakDurationSec: longRestDurationSec,
-        sessionsBeforeLongBreak: sessionsBeforeLongBreak,
         totalCycles: totalCycles,
       );
 

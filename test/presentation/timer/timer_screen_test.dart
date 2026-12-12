@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide EnginePhase;
 import 'package:pomodoro_app/app/app.dart';
 import 'package:pomodoro_app/app/providers.dart';
+import 'package:pomodoro_app/application/tag/tag_mutation_guard.dart';
 import 'package:pomodoro_app/application/tag/tag_use_cases.dart';
 import 'package:pomodoro_app/application/timer/session_runtime_context.dart';
 import 'package:pomodoro_app/application/timer/timer_occupancy.dart';
@@ -23,7 +24,6 @@ const _validPomodoro = TagModeConfigPomodoro(
   focusDurationSec: 25 * 60,
   shortBreakDurationSec: 5 * 60,
   longBreakDurationSec: 10 * 60,
-  sessionsBeforeLongBreak: 4,
   totalCycles: 4,
 );
 
@@ -75,7 +75,6 @@ void main() {
           focusDurationSec: 50 * 60,
           shortBreakDurationSec: 5 * 60,
           longBreakDurationSec: 10 * 60,
-          sessionsBeforeLongBreak: 4,
           totalCycles: 4,
         ),
       );
@@ -267,10 +266,12 @@ Future<void> _persistSelectedTagConfig(
   final tags = DriftTagRepository(db);
   final useCases = TagUseCases(
     tagRepository: tags,
-    timerOccupancy: TimerOccupancy(
-      context: SessionRuntimeContext(),
-      currentPhase: () => EnginePhase.idle,
-      sessionRepository: DriftSessionRepository(db),
+    tagMutationGuard: TagMutationGuard(
+      timerOccupancy: TimerOccupancy(
+        context: SessionRuntimeContext(),
+        currentPhase: () => EnginePhase.idle,
+        sessionRepository: DriftSessionRepository(db),
+      ),
     ),
   );
   final tag = (await tags.listActiveOrdered()).single;

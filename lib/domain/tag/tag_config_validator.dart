@@ -1,3 +1,4 @@
+import 'package:pomodoro_app/domain/common/app_error.dart';
 import 'package:pomodoro_app/domain/tag/debug_short_tag.dart';
 import 'package:pomodoro_app/domain/tag/tag_inputs.dart';
 import 'package:pomodoro_app/domain/tag/tag_config_limits.dart';
@@ -19,6 +20,18 @@ class ValidationResult {
 
   final bool isValid;
   final List<ValidationIssue> issues;
+}
+
+ValidationError tagConfigValidationError(ValidationResult result) {
+  return ValidationError(
+    code: 'TAG_CONFIG_INVALID',
+    message: result.issues.isNotEmpty
+        ? result.issues.first.message
+        : 'Konfigurasi tag tidak valid.',
+    details: {
+      'issues': result.issues.map((i) => '${i.field}: ${i.message}').toList(),
+    },
+  );
 }
 
 /// Validates tag name and mode configs (BR-TAG-003).
@@ -101,18 +114,6 @@ class TagConfigValidator {
         ),
       );
     }
-    if (!TagConfigLimits.isWithin(
-      config.sessionsBeforeLongBreak,
-      min: TagConfigLimits.sessionsBeforeLongBreakMin,
-      max: TagConfigLimits.sessionsBeforeLongBreakMax,
-    )) {
-      issues.add(
-        const ValidationIssue(
-          field: 'sessionsBeforeLongBreak',
-          message: 'Fokus sebelum istirahat panjang harus 2–10.',
-        ),
-      );
-    }
     if (!TagConfigLimits.isOnGrid(
       config.totalCycles,
       min: TagConfigLimits.totalCyclesMin,
@@ -122,7 +123,7 @@ class TagConfigValidator {
       issues.add(
         const ValidationIssue(
           field: 'totalCycles',
-          message: 'Total siklus harus 2–8 (kelipatan 2).',
+          message: 'Fokus sebelum istirahat panjang harus 2–8 (kelipatan 2).',
         ),
       );
     }

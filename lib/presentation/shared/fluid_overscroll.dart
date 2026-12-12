@@ -72,23 +72,27 @@ double tagSelectSheetDisplayHeight({
   required double linearProgress,
   required double restHeight,
   required double availableHeight,
+  double maxHeightFraction = kFluidSheetMaxHeightFraction,
 }) {
-  if (restHeight <= 0) {
+  if (restHeight <= 0 || availableHeight <= 0) {
     return 0;
   }
+  final maxHeight = availableHeight * maxHeightFraction.clamp(0.0, 1.0);
+  final clampedRest = restHeight.clamp(0.0, maxHeight);
   if (linearProgress <= 1) {
-    return restHeight;
+    return clampedRest;
   }
-  final extra = (linearProgress - 1) * restHeight;
-  final maxExtra = (availableHeight - restHeight).clamp(0.0, availableHeight);
-  return restHeight + fluidRubberBand(overscroll: extra, dimension: maxExtra);
+  final extra = (linearProgress - 1) * clampedRest;
+  final maxExtra = (maxHeight - clampedRest).clamp(0.0, maxHeight);
+  return clampedRest + fluidRubberBand(overscroll: extra, dimension: maxExtra);
 }
 
 const kFluidSheetMinHeightFraction = 0.5;
 const kFluidSheetMaxHeightFraction = 0.8;
 
-const kTagSelectSheetMinHeightFraction = kFluidSheetMinHeightFraction;
-const kTagSelectSheetMaxHeightFraction = kFluidSheetMaxHeightFraction;
+/// Tag picker sheet only (generic fluid sheets keep 50–80%).
+const kTagSelectSheetMinHeightFraction = 0.8;
+const kTagSelectSheetMaxHeightFraction = 0.95;
 
 /// Linear sheet progress from a vertical handle drag. May exceed 1 (overshoot).
 /// Clamps below 0 (closed edge).

@@ -1,4 +1,4 @@
-import 'package:pomodoro_app/application/timer/timer_occupancy.dart';
+import 'package:pomodoro_app/application/tag/tag_mutation_guard.dart';
 import 'package:pomodoro_app/data/repositories/tag_repository.dart';
 import 'package:pomodoro_app/domain/common/app_error.dart';
 import 'package:pomodoro_app/domain/common/result.dart';
@@ -12,12 +12,12 @@ import 'package:pomodoro_app/domain/tag/tag_inputs.dart';
 class TagUseCases {
   TagUseCases({
     required this._tagRepository,
-    required this._timerOccupancy,
+    required this._tagMutationGuard,
     TagConfigValidator? validator,
   }) : _validator = validator ?? const TagConfigValidator();
 
   final TagRepository _tagRepository;
-  final TimerOccupancy _timerOccupancy;
+  final TagMutationGuard _tagMutationGuard;
   final TagConfigValidator _validator;
 
   /// Tag management UI — never includes the debug QA Tag.
@@ -34,6 +34,10 @@ class TagUseCases {
 
   Future<List<Tag>> listTags() => listTagsForManagement();
 
+  Future<bool> isActiveTagNameTaken(String name) {
+    return _tagRepository.existsActiveName(name.trim());
+  }
+
   Future<TagFormData> getTagForm(String id) async {
     final withConfigs = await _tagRepository.getWithConfigs(id);
     return TagFormData(
@@ -44,12 +48,21 @@ class TagUseCases {
   }
 
   Future<AppResult<Tag>> createTag(CreateTagInput input) async {
-    final validation = _validator.validateCreate(input);
+    final blocked = await _tagMutationGuard.violationIfBlocked();
+    if (blocked != null) {
+      return err(blocked);
+    }
+
+    final normalized = _normalizeCreate(input);
+    final validation = _validator.validateCreate(normalized);
     if (!validation.isValid) {
-      return err(_validationError(validation));
+      return err(tagConfigValidationError(validation));
+    }
+    if (await _tagRepository.existsActiveName(normalized.name)) {
+      return err(_duplicateNameError());
     }
     try {
-      final tag = await _tagRepository.create(input);
+      final tag = await _tagRepository.create(normalized);
       return ok(tag);
     } on AppError catch (e) {
       return err(e);
@@ -57,22 +70,25 @@ class TagUseCases {
   }
 
   Future<AppResult<Tag>> updateTag(UpdateTagInput input) async {
-    if (await _timerOccupancy.isTimerOccupied()) {
-      return err(
-        const ConflictError(
-          code: 'TAG_EDIT_BLOCKED_ACTIVE',
-          message: 'Tidak dapat mengubah tag saat sesi aktif.',
-        ),
-      );
+    final blocked = await _tagMutationGuard.violationIfBlocked();
+    if (blocked != null) {
+      return err(blocked);
     }
 
-    final validation = _validator.validateUpdate(input);
+    final normalized = _normalizeUpdate(input);
+    final validation = _validator.validateUpdate(normalized);
     if (!validation.isValid) {
-      return err(_validationError(validation));
+      return err(tagConfigValidationError(validation));
+    }
+    if (await _tagRepository.existsActiveName(
+      normalized.name,
+      excludeTagId: normalized.id,
+    )) {
+      return err(_duplicateNameError());
     }
 
     try {
-      final tag = await _tagRepository.update(input);
+      final tag = await _tagRepository.update(normalized);
       return ok(tag);
     } on AppError catch (e) {
       return err(e);
@@ -80,13 +96,9 @@ class TagUseCases {
   }
 
   Future<AppResult<void>> deleteTag(String id) async {
-    if (await _timerOccupancy.isTimerOccupied()) {
-      return err(
-        const ConflictError(
-          code: 'TAG_EDIT_BLOCKED_ACTIVE',
-          message: 'Tidak dapat mengubah tag saat sesi aktif.',
-        ),
-      );
+    final blocked = await _tagMutationGuard.violationIfBlocked();
+    if (blocked != null) {
+      return err(blocked);
     }
 
     try {
@@ -98,6 +110,11 @@ class TagUseCases {
   }
 
   Future<AppResult<void>> reorderTags(List<String> tagIdsInOrder) async {
+    final blocked = await _tagMutationGuard.violationIfBlocked();
+    if (blocked != null) {
+      return err(blocked);
+    }
+
     try {
       await _tagRepository.reorder(tagIdsInOrder);
       return ok();
@@ -106,15 +123,27 @@ class TagUseCases {
     }
   }
 
-  ValidationError _validationError(ValidationResult result) {
-    return ValidationError(
-      code: 'TAG_CONFIG_INVALID',
-      message: result.issues.isNotEmpty
-          ? result.issues.first.message
-          : 'Konfigurasi tag tidak valid.',
-      details: {
-        'issues': result.issues.map((i) => '${i.field}: ${i.message}').toList(),
-      },
+  CreateTagInput _normalizeCreate(CreateTagInput input) {
+    return CreateTagInput(
+      name: input.name.trim(),
+      pomodoro: input.pomodoro,
+      flexible: input.flexible,
+    );
+  }
+
+  UpdateTagInput _normalizeUpdate(UpdateTagInput input) {
+    return UpdateTagInput(
+      id: input.id,
+      name: input.name.trim(),
+      pomodoro: input.pomodoro,
+      flexible: input.flexible,
+    );
+  }
+
+  ValidationError _duplicateNameError() {
+    return const ValidationError(
+      code: 'TAG_NAME_DUPLICATE',
+      message: 'Nama tag sudah digunakan.',
     );
   }
 }

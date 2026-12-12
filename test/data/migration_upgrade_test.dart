@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart' hide EnginePhase;
 import 'package:pomodoro_app/data/database/app_database.dart' hide ActiveTimerState;
@@ -26,33 +25,29 @@ void main() {
   });
 
   group('schema upgrades', () {
-    for (final from in GeneratedHelper.versions.where((v) => v < 7)) {
-      test('upgrade from v$from to v7 matches current schema', () async {
+    for (final from in GeneratedHelper.versions.where((v) => v < 9)) {
+      test('upgrade from v$from to v9 matches current schema', () async {
         final connection = await verifier.startAt(from);
         final db = AppDatabase(connection);
         addTearDown(db.close);
-        await verifier.migrateAndValidate(db, 7);
+        await verifier.migrateAndValidate(db, 9);
       });
     }
   });
 
-  test('v1→v7 remaps legacy alert_tone and keeps Settings readable', () async {
+  test('v1→v9 remaps legacy alert_tone and keeps Settings readable', () async {
     final schema = await verifier.schemaAt(1);
     final oldDb = v1.DatabaseAtV1(schema.newConnection());
-    await oldDb
-        .into(oldDb.appSettings)
-        .insert(
-          v1.AppSettingsCompanion.insert(
-            id: DatabaseSeeder.settingsId,
-            alertTone: const Value('bell'),
-            updatedAt: DateTime.utc(2026, 1, 1).millisecondsSinceEpoch,
-          ),
-        );
+    final updatedAt = DateTime.utc(2026, 1, 1).millisecondsSinceEpoch;
+    await oldDb.customStatement(
+      'INSERT INTO app_settings (id, alert_tone, updated_at) VALUES (?, ?, ?)',
+      [DatabaseSeeder.settingsId, 'bell', updatedAt],
+    );
     await oldDb.close();
 
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, 9);
 
     final settings = await DriftSettingsRepository(db).get();
     expect(settings.alertToneFocusSuccess, 'success_arpeggio');
@@ -61,12 +56,12 @@ void main() {
   });
 
   test(
-    'v1→v7 then seed + Session/Tag/ActiveTimerState round-trip; indexes hold',
+    'v1→v9 then seed + Session/Tag/ActiveTimerState round-trip; indexes hold',
     () async {
       final schema = await verifier.schemaAt(1);
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 7);
+      await verifier.migrateAndValidate(db, 9);
 
       await DatabaseSeeder(db).seedIfNeeded();
 

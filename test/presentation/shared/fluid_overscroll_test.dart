@@ -28,18 +28,18 @@ void main() {
   });
 
   group('tagSelectSheetHeight', () {
-    test('clamps content between 50 and 80 percent of the viewport', () {
+    test('clamps content between 80 and 95 percent of the viewport', () {
       expect(
         tagSelectSheetHeight(viewportHeight: 1000, contentHeight: 100),
-        500,
-      );
-      expect(
-        tagSelectSheetHeight(viewportHeight: 1000, contentHeight: 900),
         800,
       );
       expect(
-        tagSelectSheetHeight(viewportHeight: 1000, contentHeight: 650),
-        650,
+        tagSelectSheetHeight(viewportHeight: 1000, contentHeight: 1000),
+        950,
+      );
+      expect(
+        tagSelectSheetHeight(viewportHeight: 1000, contentHeight: 850),
+        850,
       );
     });
   });
@@ -88,14 +88,15 @@ void main() {
       );
     });
 
-    test('overshoot grows height but stays within available space', () {
+    test('overshoot grows height but stays within max fraction', () {
       final height = tagSelectSheetDisplayHeight(
         linearProgress: 3,
         restHeight: 640,
         availableHeight: 800,
+        maxHeightFraction: 0.95,
       );
       expect(height, greaterThan(640));
-      expect(height, lessThanOrEqualTo(800));
+      expect(height, lessThanOrEqualTo(760));
     });
   });
 

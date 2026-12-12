@@ -13,7 +13,6 @@ class ConfigSnapshotFactory {
         focusDurationSec: config.focusDurationSec,
         shortBreakDurationSec: config.shortBreakDurationSec,
         longBreakDurationSec: config.longBreakDurationSec,
-        sessionsBeforeLongBreak: config.sessionsBeforeLongBreak,
         totalCycles: config.totalCycles,
         autoStartBreak: config.autoStartBreak ?? false,
         autoStartFocus: config.autoStartFocus ?? false,

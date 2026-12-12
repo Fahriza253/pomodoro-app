@@ -15,7 +15,6 @@ import 'package:pomodoro_app/presentation/settings/time_settings_screen.dart';
 import 'package:pomodoro_app/presentation/settings/whitelist_settings_screen.dart';
 import 'package:pomodoro_app/presentation/shared/home_shell.dart';
 import 'package:pomodoro_app/presentation/statistic/statistic_screen.dart';
-import 'package:pomodoro_app/presentation/tag/tag_form_screen.dart';
 import 'package:pomodoro_app/presentation/tag/tag_list_screen.dart';
 import 'package:pomodoro_app/presentation/timer/timer_screen.dart';
 import 'package:pomodoro_app/presentation/timeline/timeline_screen.dart';
@@ -112,17 +111,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/tags',
         builder: (context, state) => const TagListScreen(),
-        routes: [
-          GoRoute(
-            path: 'new',
-            builder: (context, state) => const TagFormScreen(),
-          ),
-          GoRoute(
-            path: ':id',
-            builder: (context, state) =>
-                TagFormScreen(tagId: state.pathParameters['id']),
-          ),
-        ],
       ),
       GoRoute(
         path: '/settings/focus',

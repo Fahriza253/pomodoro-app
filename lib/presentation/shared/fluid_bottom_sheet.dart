@@ -17,10 +17,19 @@ Future<T?> showFluidBottomSheet<T>(
   BuildContext context, {
   required FluidSheetBuilder<T> builder,
   String barrierLabel = 'Dismiss',
+  double minHeightFraction = kFluidSheetMinHeightFraction,
+  double maxHeightFraction = kFluidSheetMaxHeightFraction,
+  double? restHeightFraction,
 }) {
-  return Navigator.of(
-    context,
-  ).push<T>(_FluidSheetRoute<T>(builder: builder, barrierLabel: barrierLabel));
+  return Navigator.of(context).push<T>(
+    _FluidSheetRoute<T>(
+      builder: builder,
+      barrierLabel: barrierLabel,
+      minHeightFraction: minHeightFraction,
+      maxHeightFraction: maxHeightFraction,
+      restHeightFraction: restHeightFraction ?? minHeightFraction,
+    ),
+  );
 }
 
 /// Title plus expanding [child] with the same insets as Select a tag.
@@ -50,9 +59,18 @@ class FluidSheetColumn extends StatelessWidget {
 }
 
 class _FluidSheetRoute<T> extends PopupRoute<T> {
-  _FluidSheetRoute({required this.builder, required this.barrierLabel});
+  _FluidSheetRoute({
+    required this.builder,
+    required this.barrierLabel,
+    required this.minHeightFraction,
+    required this.maxHeightFraction,
+    required this.restHeightFraction,
+  });
 
   final FluidSheetBuilder<T> builder;
+  final double minHeightFraction;
+  final double maxHeightFraction;
+  final double restHeightFraction;
 
   @override
   final String barrierLabel;
@@ -78,14 +96,29 @@ class _FluidSheetRoute<T> extends PopupRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    return SizedBox.expand(child: _FluidSheetHost<T>(builder: builder));
+    return SizedBox.expand(
+      child: _FluidSheetHost<T>(
+        builder: builder,
+        minHeightFraction: minHeightFraction,
+        maxHeightFraction: maxHeightFraction,
+        restHeightFraction: restHeightFraction,
+      ),
+    );
   }
 }
 
 class _FluidSheetHost<T> extends StatefulWidget {
-  const _FluidSheetHost({required this.builder});
+  const _FluidSheetHost({
+    required this.builder,
+    required this.minHeightFraction,
+    required this.maxHeightFraction,
+    required this.restHeightFraction,
+  });
 
   final FluidSheetBuilder<T> builder;
+  final double minHeightFraction;
+  final double maxHeightFraction;
+  final double restHeightFraction;
 
   @override
   State<_FluidSheetHost<T>> createState() => _FluidSheetHostState<T>();
@@ -101,7 +134,8 @@ class _FluidSheetHostState<T> extends State<_FluidSheetHost<T>>
   bool _closing = false;
   T? _result;
 
-  double get _restHeight => _availableHeight * kFluidSheetMinHeightFraction;
+  double get _restHeight =>
+      _availableHeight * widget.restHeightFraction.clamp(0.0, 1.0);
 
   @override
   void initState() {
@@ -218,6 +252,7 @@ class _FluidSheetHostState<T> extends State<_FluidSheetHost<T>>
               linearProgress: _progress,
               restHeight: restH,
               availableHeight: _availableHeight,
+              maxHeightFraction: widget.maxHeightFraction,
             );
             final dy = tagSelectSheetTranslationY(
               linearProgress: _progress,
